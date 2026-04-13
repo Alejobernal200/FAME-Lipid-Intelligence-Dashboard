@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAME Lipid Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+:root {
+  --bg: #080c14;
+  --bg2: #0d1420;
+  --bg3: #131c2e;
+  --bg4: #1a2540;
+  --border: #1e2d45;
+  --border2: #253550;
+  --text: #e8edf5;
+  --text2: #8fa3c0;
+  --text3: #4d6480;
+  --accent: #00d4ff;
+  --accent2: #0099cc;
+  --sfa: #e63946;
+  --sfa2: #ff6b75;
+  --sfa-bg: rgba(230,57,70,0.12);
+  --mufa: #f4a261;
+  --mufa2: #ffbb80;
+  --mufa-bg: rgba(244,162,97,0.12);
+  --pufa: #2a9d8f;
+  --pufa2: #3dcfbe;
+  --pufa-bg: rgba(42,157,143,0.12);
+  --optimal: #06d6a0;
+  --warn: #ffd166;
+  --danger: #ef476f;
+  --radius: 8px;
+  --radius2: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --glow: 0 0 20px rgba(0,212,255,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+.header {
+  background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px 12px;
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(10px);
+}
+.header-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+}
+.header-brand {
+  display: flex; align-items: center; gap: 12px;
+}
+.header-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent2), var(--pufa));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(0,212,255,0.3);
+}
+.header-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px; font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+.header-title span { color: var(--accent); }
+.header-meta {
+  font-size: 11px; color: var(--text3);
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: 2px;
+}
+.header-meta strong { color: var(--text2); }
+.header-badge {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; padding: 3px 8px; border-radius: 4px;
+  border: 1px solid; letter-spacing: 0.5px;
+}
+.badge-sfa  { color: var(--sfa);  border-color: var(--sfa);  background: var(--sfa-bg); }
+.badge-mufa { color: var(--mufa); border-color: var(--mufa); background: var(--mufa-bg); }
+.badge-pufa { color: var(--pufa); border-color: var(--pufa); background: var(--pufa-bg); }
+.badge-count {
+  color: var(--accent); border-color: var(--accent2);
+  background: rgba(0,212,255,0.08);
+}
+
+/* FILTERS BAR */
+.filters-bar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+}
+.filter-group { display: flex; align-items: center; gap: 6px; }
+.filter-label {
+  font-size: 10px; font-family: 'IBM Plex Mono', monospace;
+  color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+.filter-btn {
+  padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border2);
+  background: var(--bg3); color: var(--text2);
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.filter-btn:hover { border-color: var(--accent2); color: var(--accent); }
+.filter-btn.active-all  { border-color: var(--text2); color: var(--text); background: var(--bg4); }
+.filter-btn.active-sfa  { border-color: var(--sfa); color: var(--sfa); background: var(--sfa-bg); }
+.filter-btn.active-mufa { border-color: var(--mufa); color: var(--mufa); background: var(--mufa-bg); }
+.filter-btn.active-pufa { border-color: var(--pufa); color: var(--pufa); background: var(--pufa-bg); }
+
+.search-input {
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text); padding: 4px 10px; border-radius: 4px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px;
+  width: 200px; transition: all 0.2s;
+}
+.search-input:focus { outline: none; border-color: var(--accent2); box-shadow: 0 0 0 2px rgba(0,212,255,0.1); }
+.search-input::placeholder { color: var(--text3); }
+
+.filter-counter {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  color: var(--accent); margin-left: auto; white-space: nowrap;
+}
+
+.range-filter {
+  display: flex; align-items: center; gap: 6px;
+}
+.range-slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100px; height: 3px; border-radius: 2px;
+  background: var(--border2); cursor: pointer; outline: none;
+}
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--accent); cursor: pointer;
+}
+.range-val {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  color: var(--text2); min-width: 35px;
+}
+.toggle-btn {
+  padding: 3px 8px; border-radius: 4px;
+  border: 1px solid var(--border2); background: var(--bg3);
+  color: var(--text3); font-size: 11px; cursor: pointer; transition: all 0.2s;
+}
+.toggle-btn.on { border-color: var(--warn); color: var(--warn); background: rgba(255,209,102,0.1); }
+
+/* TABS */
+.tabs-bar {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 0 20px; display: flex; gap: 0;
+}
+.tab-btn {
+  padding: 12px 20px; font-size: 13px; font-weight: 500;
+  color: var(--text3); border: none; background: none;
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* MAIN LAYOUT */
+.main { display: flex; height: calc(100vh - 145px); overflow: hidden; }
+.panel-main { flex: 1; overflow: hidden; position: relative; }
+.panel-side {
+  width: 320px; border-left: 1px solid var(--border);
+  background: var(--bg2); overflow-y: auto;
+  display: flex; flex-direction: column;
+  transition: width 0.3s;
+}
+@media (max-width: 900px) {
+  .main { flex-direction: column; height: auto; overflow: visible; }
+  .panel-main { height: 60vh; min-height: 400px; }
+  .panel-side { width: 100%; border-left: none; border-top: 1px solid var(--border); height: 40vh; }
+}
+
+/* CHART CONTAINER */
+.chart-wrap {
+  width: 100%; height: 100%;
+  display: none;
+  touch-action: pan-y;
+}
+.chart-wrap.active { display: block; }
+
+/* HEATMAP CONTAINER */
+#heatmap-wrap {
+  width: 100%; height: 100%;
+  overflow: auto; display: none;
+  touch-action: pan-y;
+}
+#heatmap-wrap.active { display: block; }
+
+/* SIDE PANEL */
+.side-header {
+  padding: 16px; border-bottom: 1px solid var(--border);
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  color: var(--text3); text-transform: uppercase; letter-spacing: 1px;
+}
+.side-placeholder {
+  padding: 32px 16px; text-align: center; color: var(--text3);
+  font-size: 13px; line-height: 1.6;
+}
+.side-placeholder .icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
+
+/* DETAIL PANEL */
+.detail-oil-name {
+  font-size: 15px; font-weight: 600; color: var(--text);
+  padding: 16px 16px 4px;
+}
+.detail-species {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  color: var(--text2); padding: 0 16px 12px; font-style: italic;
+}
+.detail-fame-class {
+  margin: 0 16px 12px;
+  padding: 6px 10px; border-radius: 4px; font-size: 12px;
+  font-family: 'IBM Plex Mono', monospace; font-weight: 500;
+  display: inline-block;
+}
+.fame-sfa  { background: var(--sfa-bg);  color: var(--sfa);  border: 1px solid var(--sfa);  }
+.fame-mufa { background: var(--mufa-bg); color: var(--mufa); border: 1px solid var(--mufa); }
+.fame-pufa { background: var(--pufa-bg); color: var(--pufa); border: 1px solid var(--pufa); }
+
+.detail-bar {
+  padding: 8px 16px;
+}
+.detail-bar-label {
+  display: flex; justify-content: space-between;
+  font-size: 11px; margin-bottom: 3px;
+}
+.detail-bar-label span:first-child { font-family: 'IBM Plex Mono', monospace; color: var(--text2); }
+.detail-bar-label span:last-child  { color: var(--text3); font-size: 10px; }
+.bar-track {
+  height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden;
+}
+.bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+.bar-sfa  { background: linear-gradient(90deg, var(--sfa), var(--sfa2)); }
+.bar-mufa { background: linear-gradient(90deg, var(--mufa), var(--mufa2)); }
+.bar-pufa { background: linear-gradient(90deg, var(--pufa), var(--pufa2)); }
+.bar-o3   { background: linear-gradient(90deg, #4cc9f0, #7bf1fe); }
+.bar-o6   { background: linear-gradient(90deg, #f77f00, #fca311); }
+
+.detail-range {
+  font-size: 10px; color: var(--text3);
+  font-family: 'IBM Plex Mono', monospace; padding: 0 16px 6px;
+}
+
+.industry-grid {
+  padding: 12px 16px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.industry-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--bg3); border-radius: 6px; border: 1px solid var(--border);
+}
+.industry-icon { font-size: 16px; flex-shrink: 0; }
+.industry-name { flex: 1; font-size: 12px; color: var(--text2); }
+.industry-score {
+  font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;
+}
+.score-green  { color: var(--optimal); }
+.score-yellow { color: var(--warn); }
+.score-red    { color: var(--danger); }
+.traffic-light {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.tl-green  { background: var(--optimal); box-shadow: 0 0 6px var(--optimal); }
+.tl-yellow { background: var(--warn);    box-shadow: 0 0 6px var(--warn); }
+.tl-red    { background: var(--danger);  box-shadow: 0 0 6px var(--danger); }
+
+.ratio-display {
+  margin: 8px 16px; padding: 10px 12px;
+  background: var(--bg3); border-radius: 6px; border: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ratio-label { font-size: 11px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+.ratio-value { font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; }
+
+/* SECTION TITLES */
+.section-title {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  color: var(--text3); text-transform: uppercase; letter-spacing: 1px;
+  padding: 10px 16px 6px; border-top: 1px solid var(--border);
+}
+
+/* LEGEND */
+.legend {
+  padding: 10px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.legend-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; color: var(--text2);
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.legend-diamond {
+  width: 10px; height: 10px; transform: rotate(45deg);
+  background: #888; flex-shrink: 0;
+}
+
+/* ABOUT / REFERENCES PANEL */
+.about-section {
+  display: none;
+}
+.about-section.active {
+  display: block; padding: 20px;
+}
+.about-section h3 {
+  font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+  color: var(--accent); margin-bottom: 8px; margin-top: 16px;
+}
+.about-section h3:first-child { margin-top: 0; }
+.about-section p {
+  font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 8px;
+}
+.about-section .method-box {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 10px 14px; margin-bottom: 8px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text2);
+  line-height: 1.7;
+}
+.about-section .ref-item {
+  font-size: 12px; color: var(--text2); margin-bottom: 8px;
+  padding-left: 16px; text-indent: -16px; line-height: 1.5;
+}
+.about-section .ref-item span { color: var(--text3); }
+.warn-box {
+  background: rgba(255,209,102,0.08); border: 1px solid rgba(255,209,102,0.3);
+  border-radius: 6px; padding: 10px 14px; margin-bottom: 10px;
+  font-size: 12px; color: var(--warn); line-height: 1.6;
+}
+
+/* FOOTER */
+.footer {
+  background: var(--bg2); border-top: 1px solid var(--border);
+  padding: 8px 20px; display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px;
+}
+.footer-copy { color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+.footer-copy a { color: var(--text2); text-decoration: none; }
+
+/* RESPONSIVE adjustments */
+@media (max-width: 600px) {
+  .header-badge { display: none; }
+  .filters-bar { gap: 8px; padding: 8px 12px; }
+  .search-input { width: 140px; }
+  .range-slider { width: 70px; }
+  .tab-btn { padding: 10px 12px; font-size: 12px; }
+  .panel-side { display: none; }
+  .main { height: auto; }
+  .chart-wrap, #heatmap-wrap { height: 70vmax; min-height: 380px; }
+}
+
+/* Animated entry */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.anim-in { animation: fadeUp 0.4s ease both; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="header-brand">
+      <div class="header-icon">🧪</div>
+      <div>
+        <div class="header-title">FAME Lipid <span>Intelligence</span> Dashboard</div>
+        <div class="header-meta">
+          <strong>Author:</strong> Alejandro Bernal &nbsp;·&nbsp; April 12, 2026 &nbsp;·&nbsp;
+          Analytical assistance: Claude AI · Anthropic &nbsp;·&nbsp;
+          <strong>Data:</strong> Firestone, D. (Ed.). (2013). AOCS Press. © 2013 AOCS Press
+        </div>
+      </div>
+    </div>
+    <div class="header-badge">
+      <span class="badge badge-sfa">HIGH-SFA n=86</span>
+      <span class="badge badge-mufa">HIGH-MUFA n=150</span>
+      <span class="badge badge-pufa">HIGH-PUFA n=244</span>
+      <span class="badge badge-count" id="total-badge">531 entries</span>
+    </div>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="filters-bar">
+  <div class="filter-group">
+    <span class="filter-label">Class</span>
+    <button class="filter-btn active-all" onclick="setClass('all',this)">All</button>
+    <button class="filter-btn" onclick="setClass('sfa',this)">■ SFA</button>
+    <button class="filter-btn" onclick="setClass('mufa',this)">■ MUFA</button>
+    <button class="filter-btn" onclick="setClass('pufa',this)">■ PUFA</button>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">SAFA ≤</span>
+    <input type="range" class="range-slider" id="safa-slider" min="0" max="100" value="100" oninput="updateSafaFilter(this.value)">
+    <span class="range-val" id="safa-val">100%</span>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Ratio ≤</span>
+    <input type="range" class="range-slider" id="ratio-slider" min="0" max="100" value="100" oninput="updateRatioFilter(this.value)">
+    <span class="range-val" id="ratio-val">Any</span>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">No ω3</span>
+    <button class="toggle-btn" id="no-o3-btn" onclick="toggleNoO3()">Off</button>
+  </div>
+  <div class="filter-group">
+    <input type="text" class="search-input" id="search-input" placeholder="🔍 Search oil or species…" oninput="updateSearch(this.value)">
+  </div>
+  <span class="filter-counter" id="filter-counter">N = 531</span>
+  <button class="filter-btn" style="margin-left:4px" onclick="resetFilters()">↺ Reset</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <button class="tab-btn active" id="tab-volcano" onclick="switchTab('volcano')">⬤ Volcano Plot</button>
+  <button class="tab-btn" id="tab-heatmap" onclick="switchTab('heatmap')">▦ Heatmap</button>
+  <button class="tab-btn" id="tab-about" onclick="switchTab('about')">ℹ About</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="panel-main">
+    <!-- VOLCANO -->
+    <div id="volcano-wrap" class="chart-wrap active"><div id="volcano-chart" style="width:100%;height:100%;touch-action:none"></div></div>
+    <!-- HEATMAP -->
+    <div id="heatmap-wrap"><div id="heatmap-chart" style="width:100%;min-height:500px"></div></div>
+    <!-- ABOUT -->
+    <div id="about-wrap" class="about-section" style="height:100%;overflow-y:auto">
+      <h3>📊 About This Analysis</h3>
+      <p>This dashboard presents the fatty acid methyl ester (FAME) composition of <strong>531 plant and animal-derived oils and fats</strong>, extracted directly from the primary source: <em>Firestone, D. (Ed.). (2013). Physical and Chemical Characteristics of Oils, Fats, and Waxes (3rd ed.). AOCS Press.</em></p>
+      <div class="warn-box">
+        ⚠️ <strong>Methodological note:</strong> The source book aggregates multiple bibliographic references per species entry. Reported ranges (e.g., 18:2 = 27–49%) represent variability <em>across different studies</em>, not within a single sample. Values displayed as midpoints of those ranges. In ~17% of entries, the sum of midpoints exceeds 100% because maxima of individual fatty acids come from different studies and cannot co-occur simultaneously. Stacked bar charts are normalized to 100% for compositional comparison; absolute values are used in the Volcano Plot.
+      </div>
+      <h3>🔬 FAME Classification (77 codes from Firestone 2013)</h3>
+      <div class="method-box">
+SFA  (21 codes): 4:0 · 6:0 · 8:0 · 10:0 · 11:0 · 12:0 · 13:0 · 14:0 · 15:0
+                 16:0 · 17:0 · 18:0 · 19:0 · 20:0 · 21:0 · 22:0 · 23:0 · 24:0
+                 26:0 · 28:0 · 30:0
+
+MUFA (28 codes): 9c-18:1 (Oleic) · 6c-18:1 (Petroselinic) · 7c-18:1 · 11c-18:1
+                 9c-16:1 (Palmitoleic) · 13c-22:1 (Erucic) · 11c-20:1 (Gondoic)
+                 Total 18:1 · Total 20:1 · and 19 more C14–C26 monoenoic isomers
+                 ✗ Epoxy 18:1 excluded (not standard MUFA)
+
+PUFA (34 codes): Omega-6: 9c,12c-18:2 (LA) · 6c,9c,12c-18:3 (GLA) · 20:4 (ARA) + 8 more
+                 Omega-3: 9c,12c,15c-18:3 (ALA) · 20:5 (EPA) · 22:6 (DHA) + 7 more
+                 Other:   CLA isomers · unusual C18/C20/C22 polyenes
+
+Anti-duplication rule: when "Total 18:1" or "Total 20:1" is present,
+individual isomers of that chain are excluded from the sum.
+      </div>
+      <h3>🏭 Industry Criteria</h3>
+      <div class="method-box">
+Food / Nutrition:    Ω6:Ω3 ratio ≤4:1 optimal  [Simopoulos 2002]
+Nutrition Labels:    SAFA <10% green  [PAHO/WHO nutrient profile 2016]
+Cosmetics:           PUFA >50% preferred for skin biocompatibility  [Fiume 2015]
+Homecare (oleochem): SAFA >60% for solid product formulation  [AOCS 2013]
+Personal Care:       MUFA >50% for emolliency and stability
+Petfood:             Ω3 >5% for anti-inflammatory benefits  [Bauer 2011]
+Skincare:            PUFA >40% + SAFA <20% for barrier repair  [Fiume 2015]
+      </div>
+      <h3>📚 References</h3>
+      <div class="ref-item">[1] Firestone, D. (Ed.). (2013). <em>Physical and Chemical Characteristics of Oils, Fats, and Waxes</em> (3rd ed.). AOCS Press. ISBN 978-0-9830791-9-4. <span>© 2013 AOCS Press. Used for analytical/academic purposes only.</span></div>
+      <div class="ref-item">[2] Simopoulos, A.P. (2002). The importance of the ratio of omega-6/omega-3 essential fatty acids. <em>Biomedicine & Pharmacotherapy, 56</em>(8), 365–379.</div>
+      <div class="ref-item">[3] Orsavova, J. et al. (2015). Fatty acids composition of vegetable oils and its contribution to dietary energy intake. <em>Molecules, 20</em>(4), 7883–7900.</div>
+      <div class="ref-item">[4] Fiume, M.M. et al. (2015). Safety assessment of plant-derived fatty acid oils. <em>International Journal of Toxicology, 34</em>(Suppl 3), 5S–142S.</div>
+      <div class="ref-item">[5] Bauer, J.E. (2011). Therapeutic use of fish oils in companion animals. <em>JAVMA, 239</em>(11), 1441–1451.</div>
+      <div class="ref-item">[6] PAHO/WHO (2016). <em>Nutrient Profile Model for the Marketing of Food and Non-Alcoholic Beverages to Children in the Region of the Americas.</em> Washington, D.C.</div>
+    </div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="panel-side" id="side-panel">
+    <div class="side-header">Oil Profile</div>
+    <div id="side-content">
+      <div class="side-placeholder">
+        <div class="icon">🔬</div>
+        <div>Click any point in the Volcano Plot<br>or any row in the Heatmap<br>to explore an oil's profile</div>
+      </div>
+    </div>
+    <div class="section-title">Legend</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--sfa)"></div> HIGH-SFA dominant (n=86)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--mufa)"></div> HIGH-MUFA dominant (n=150)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--pufa)"></div> HIGH-PUFA dominant (n=244)</div>
+      <div class="legend-item"><div class="legend-diamond"></div> No ω3 detected (n=180)</div>
+      <div class="legend-item" style="margin-top:4px;font-size:10px;color:var(--text3)">Bubble size = SAFA%</div>
+      <div class="legend-item" style="font-size:10px;color:var(--text3)">X axis = log₁₀(Ω6:Ω3 ratio)</div>
+    </div>
+    <div class="section-title">Thresholds</div>
+    <div class="legend" style="gap:6px">
+      <div class="legend-item" style="gap:6px"><span style="color:var(--optimal);font-family:monospace;font-size:11px">│</span><span style="font-size:11px">Optimal ≤4:1 (green)</span></div>
+      <div class="legend-item" style="gap:6px"><span style="color:var(--warn);font-family:monospace;font-size:11px">│</span><span style="font-size:11px">Acceptable ≤10:1 (amber)</span></div>
+      <div class="legend-item" style="gap:6px"><span style="color:var(--danger);font-family:monospace;font-size:11px">│</span><span style="font-size:11px">High ratio >10:1 (red)</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span class="footer-copy">
+    Data: <a href="#">Firestone, D. (Ed.). (2013). AOCS Press. © 2013 AOCS Press.</a>
+    &nbsp;·&nbsp; For analytical/academic use only
+  </span>
+  <span class="footer-copy" style="color:var(--text2)">FAME Lipid Intelligence · Alejandro Bernal · 2026</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// DATA (531 entries from Firestone 2013, parsed directly from PDF)
+// SAFA/MUFA/PUFA values = midpoints of multi-reference ranges
+// ═══════════════════════════════════════════════════════════════════════
+const RAW_DATA = [{"o":"Acacia Coriacea Oil","s":"Acacia coriacea","sl":18.0,"sh":31.0,"sm":24.5,"ml":42.0,"mh":42.0,"mm":42.0,"pl":5.0,"ph":39.0,"pm":22.0,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":4.0,"o6h":38.0,"o6m":21.0,"r":21.0,"n3":false},{"o":"Acacia Lenticularis Oil","s":"Acacia lenticularis","sl":9.6,"sh":24.0,"sm":16.8,"ml":7.3,"mh":8.3,"mm":7.8,"pl":6.4,"ph":119.6,"pm":63.0,"o3l":5.4,"o3h":80.0,"o3m":42.7,"o6l":1.0,"o6h":39.6,"o6m":20.3,"r":0.48,"n3":false},{"o":"Acacia Coriacea Oil","s":"Acacia coriacea","sl":29.3,"sh":31.3,"sm":30.3,"ml":24.4,"mh":24.5,"mm":24.4,"pl":87.8,"ph":87.8,"pm":87.8,"o3l":null,"o3h":null,"o3m":null,"o6l":87.8,"o6h":87.8,"o6m":87.8,"r":null,"n3":true},{"o":"Acacia Minhassai Oil","s":"Acacia minhassai","sl":9.6,"sh":10.6,"sm":10.1,"ml":18.0,"mh":18.0,"mm":18.0,"pl":72.0,"ph":72.0,"pm":72.0,"o3l":null,"o3h":null,"o3m":null,"o6l":72.0,"o6h":72.0,"o6m":72.0,"r":null,"n3":true},{"o":"Acacia Mollissima Oil","s":"Acacia mollissima","sl":12.1,"sh":35.5,"sm":23.8,"ml":17.1,"mh":18.2,"mm":17.6,"pl":33.4,"ph":69.9,"pm":51.6,"o3l":0.8,"o3h":1.8,"o3m":1.3,"o6l":32.6,"o6h":68.1,"o6m":50.3,"r":38.69,"n3":false},{"o":"Acacia Minhassai Oil","s":"Acacia minhassai","sl":32.6,"sh":32.6,"sm":32.6,"ml":29.4,"mh":29.4,"mm":29.4,"pl":36.5,"ph":36.5,"pm":36.5,"o3l":null,"o3h":null,"o3m":null,"o6l":36.5,"o6h":36.5,"o6m":36.5,"r":null,"n3":true},{"o":"Achiote Seed Oil","s":"Bixa orellana","sl":49.2,"sh":49.2,"sm":49.2,"ml":48.0,"mh":48.0,"mm":48.0,"pl":3.6,"ph":3.6,"pm":3.6,"o3l":2.1,"o3h":2.1,"o3m":2.1,"o6l":1.5,"o6h":1.5,"o6m":1.5,"r":0.71,"n3":false},{"o":"Acacia Tortilis Oil","s":"Acacia tortilis","sl":18.3,"sh":18.4,"sm":18.4,"ml":6.4,"mh":6.4,"mm":6.4,"pl":73.7,"ph":74.0,"pm":73.8,"o3l":71.7,"o3h":72.0,"o3m":71.8,"o6l":2.0,"o6h":2.0,"o6m":2.0,"r":0.03,"n3":false},{"o":"Acacia Tortilis Oil","s":"Acacia tortilis","sl":31.1,"sh":31.1,"sm":31.1,"ml":56.2,"mh":56.2,"mm":56.2,"pl":12.2,"ph":12.2,"pm":12.2,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":11.8,"o6h":11.8,"o6m":11.8,"r":29.5,"n3":false},{"o":"Acorn Oil","s":"Acer spp.","sl":4.2,"sh":61.8,"sm":33.0,"ml":52.0,"mh":70.6,"mm":61.3,"pl":42.1,"ph":80.4,"pm":61.2,"o3l":0.2,"o3h":15.3,"o3m":7.8,"o6l":41.9,"o6h":65.1,"o6m":53.5,"r":6.86,"n3":false},{"o":"Acioa Edulis Oil","s":"Acioa edulis","sl":35.1,"sh":35.1,"sm":35.1,"ml":1.3,"mh":1.3,"mm":1.3,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Adonsonia Digitata Seed Oil","s":"Adonsonia digitata","sl":20.2,"sh":20.2,"sm":20.2,"ml":25.8,"mh":25.8,"mm":25.8,"pl":21.8,"ph":21.8,"pm":21.8,"o3l":1.6,"o3h":1.6,"o3m":1.6,"o6l":19.5,"o6h":19.5,"o6m":19.5,"r":12.19,"n3":false},{"o":"Acorn Oil","s":"Acer spp.","sl":3.0,"sh":5.3,"sm":4.2,"ml":49.6,"mh":55.1,"mm":52.4,"pl":36.0,"ph":42.0,"pm":39.0,"o3l":19.0,"o3h":23.0,"o3m":21.0,"o6l":17.0,"o6h":19.0,"o6m":18.0,"r":0.86,"n3":false},{"o":"Aesculus Sinensis Oil","s":"Aesculus sinensis","sl":14.9,"sh":14.9,"sm":14.9,"ml":7.9,"mh":8.9,"mm":8.4,"pl":24.0,"ph":30.0,"pm":27.0,"o3l":24.0,"o3h":24.0,"o3m":24.0,"o6l":0.0,"o6h":6.0,"o6m":3.0,"r":0.12,"n3":false},{"o":"Afzelia Bella Oil","s":"Afzelia bella","sl":13.1,"sh":22.4,"sm":17.8,"ml":9.8,"mh":13.7,"mm":11.8,"pl":22.3,"ph":32.1,"pm":27.2,"o3l":0.5,"o3h":2.3,"o3m":1.4,"o6l":20.4,"o6h":28.4,"o6m":24.4,"r":17.43,"n3":false},{"o":"African Mango Oil","s":"Irvingia gabonensis","sl":29.3,"sh":159.3,"sm":94.3,"ml":0.6,"mh":24.5,"mm":12.6,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Ajowan Oil","s":"Trachysperum ammi","sl":6.1,"sh":6.1,"sm":6.1,"ml":71.1,"mh":71.1,"mm":71.1,"pl":22.7,"ph":22.7,"pm":22.7,"o3l":null,"o3h":null,"o3m":null,"o6l":22.7,"o6h":22.7,"o6m":22.7,"r":null,"n3":true},{"o":"Albizzia Lebbeck Oil","s":"Albizzia lebbeck","sl":5.6,"sh":17.8,"sm":11.7,"ml":1.0,"mh":1.2,"mm":1.1,"pl":1.4,"ph":1.4,"pm":1.4,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Albizzia Lebbeck Oil","s":"Albizzia lebbeck","sl":19.6,"sh":19.6,"sm":19.6,"ml":26.3,"mh":26.3,"mm":26.3,"pl":17.3,"ph":17.3,"pm":17.3,"o3l":2.2,"o3h":2.2,"o3m":2.2,"o6l":13.6,"o6h":13.6,"o6m":13.6,"r":6.18,"n3":false},{"o":"Albizzia Zygia Oil","s":"Albizzia zygia","sl":15.0,"sh":15.0,"sm":15.0,"ml":7.0,"mh":11.0,"mm":9.0,"pl":54.0,"ph":103.0,"pm":78.5,"o3l":11.0,"o3h":32.0,"o3m":21.5,"o6l":43.0,"o6h":71.0,"o6m":57.0,"r":2.65,"n3":false},{"o":"Aleurites Montana Oil","s":"Aleurites montana","sl":2.8,"sh":5.5,"sm":4.2,"ml":8.4,"mh":14.8,"mm":11.6,"pl":77.7,"ph":155.0,"pm":116.4,"o3l":0.3,"o3h":73.0,"o3m":36.7,"o6l":77.3,"o6h":82.0,"o6m":79.7,"r":2.17,"n3":false},{"o":"Almond Kernel Oil","s":"Prunus dulcis","sl":1.4,"sh":23.0,"sm":12.2,"ml":43.2,"mh":70.8,"mm":57.0,"pl":49.5,"ph":70.8,"pm":60.1,"o3l":null,"o3h":null,"o3m":null,"o6l":49.5,"o6h":70.8,"o6m":60.1,"r":null,"n3":true},{"o":"Almond Kernel Oil","s":"Prunus dulcis","sl":6.4,"sh":10.0,"sm":8.2,"ml":58.8,"mh":82.7,"mm":70.8,"pl":11.9,"ph":32.5,"pm":22.2,"o3l":0.0,"o3h":0.1,"o3m":0.1,"o6l":11.9,"o6h":32.4,"o6m":22.1,"r":221.0,"n3":false},{"o":"Alyogine Hakeifolia Oil","s":"Alyogine hakeifolia","sl":15.3,"sh":15.3,"sm":15.3,"ml":12.7,"mh":12.7,"mm":12.7,"pl":64.5,"ph":64.5,"pm":64.5,"o3l":2.4,"o3h":2.4,"o3m":2.4,"o6l":62.1,"o6h":62.1,"o6m":62.1,"r":25.88,"n3":false},{"o":"Alpine Current Seed Oil","s":"Ribes alpinum","sl":6.0,"sh":8.0,"sm":7.0,"ml":19.5,"mh":19.5,"mm":19.5,"pl":108.9,"ph":115.0,"pm":112.0,"o3l":22.0,"o3h":26.0,"o3m":24.0,"o6l":86.9,"o6h":89.0,"o6m":88.0,"r":3.67,"n3":false},{"o":"Alpine Current Seed Oil","s":"Ribes alpinum","sl":16.2,"sh":16.2,"sm":16.2,"ml":15.8,"mh":15.8,"mm":15.8,"pl":61.6,"ph":61.6,"pm":61.6,"o3l":1.6,"o3h":1.6,"o3m":1.6,"o6l":60.0,"o6h":60.0,"o6m":60.0,"r":37.5,"n3":false},{"o":"Amaranth Seed Oil","s":"Amaranthus caudatus","sl":19.1,"sh":29.6,"sm":24.4,"ml":28.0,"mh":37.0,"mm":32.5,"pl":79.0,"ph":90.0,"pm":84.5,"o3l":0.0,"o3h":2.0,"o3m":1.0,"o6l":79.0,"o6h":88.0,"o6m":83.5,"r":83.5,"n3":false},{"o":"Amaranth Seed Oil","s":"","sl":15.9,"sh":29.4,"sm":22.6,"ml":19.2,"mh":37.6,"mm":28.4,"pl":37.6,"ph":64.2,"pm":50.9,"o3l":0.6,"o3h":2.0,"o3m":1.3,"o6l":37.0,"o6h":62.2,"o6m":49.6,"r":38.15,"n3":false},{"o":"Amaranth Seed Oil","s":"Amaranthus caudatus","sl":12.4,"sh":34.0,"sm":23.2,"ml":13.2,"mh":34.7,"mm":24.0,"pl":86.4,"ph":124.8,"pm":105.6,"o3l":0.0,"o3h":1.3,"o3m":0.7,"o6l":86.4,"o6h":123.5,"o6m":105.0,"r":150.0,"n3":false},{"o":"Amaranthus Mangostanus Oil","s":"Amaranthus mangostanus","sl":23.8,"sh":23.8,"sm":23.8,"ml":20.7,"mh":20.7,"mm":20.7,"pl":44.9,"ph":44.9,"pm":44.9,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":44.7,"o6h":44.7,"o6m":44.7,"r":447.0,"n3":false},{"o":"Amaranth Seed Oil","s":"Amaranthus caudatus","sl":26.0,"sh":46.8,"sm":36.4,"ml":26.1,"mh":26.1,"mm":26.1,"pl":39.5,"ph":39.5,"pm":39.5,"o3l":null,"o3h":null,"o3m":null,"o6l":39.5,"o6h":39.5,"o6m":39.5,"r":null,"n3":true},{"o":"Amaranthus Mangostanus Oil","s":"Amaranthus mangostanus","sl":33.6,"sh":38.0,"sm":35.8,"ml":20.9,"mh":22.0,"mm":21.4,"pl":39.2,"ph":43.0,"pm":41.1,"o3l":13.0,"o3h":14.0,"o3m":13.5,"o6l":26.2,"o6h":29.0,"o6m":27.6,"r":2.04,"n3":false},{"o":"Andenopus Breviflorus Oil","s":"Andeopus breviflorus","sl":28.0,"sh":28.0,"sm":28.0,"ml":0.6,"mh":0.6,"mm":0.6,"pl":70.0,"ph":70.0,"pm":70.0,"o3l":56.0,"o3h":56.0,"o3m":56.0,"o6l":14.0,"o6h":14.0,"o6m":14.0,"r":0.25,"n3":false},{"o":"Anfeltia Tobuchiensis Oil","s":"Anfeltia tobuchiensis","sl":12.1,"sh":56.6,"sm":34.4,"ml":10.2,"mh":43.1,"mm":26.6,"pl":21.8,"ph":78.2,"pm":50.0,"o3l":6.7,"o3h":36.8,"o3m":21.8,"o6l":15.1,"o6h":39.9,"o6m":27.5,"r":1.26,"n3":false},{"o":"Andenopus Breviflorus Oil","s":"Andeopus breviflorus","sl":5.7,"sh":11.0,"sm":8.3,"ml":46.4,"mh":112.2,"mm":79.3,"pl":0.0,"ph":21.7,"pm":10.8,"o3l":0.0,"o3h":0.5,"o3m":0.2,"o6l":0.0,"o6h":21.2,"o6m":10.6,"r":53.0,"n3":false},{"o":"Apple Seed Oil","s":"Malus deomestica","sl":7.2,"sh":9.2,"sm":8.2,"ml":26.5,"mh":30.4,"mm":28.5,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Apple Seed Oil","s":"Malus deomestica","sl":0.8,"sh":13.9,"sm":7.3,"ml":58.4,"mh":74.5,"mm":66.5,"pl":43.4,"ph":63.3,"pm":53.3,"o3l":0.0,"o3h":1.0,"o3m":0.5,"o6l":43.4,"o6h":62.3,"o6m":52.8,"r":105.6,"n3":false},{"o":"Arabidopsis Thaliana Seed Oil","s":"Brassicaceae columbia","sl":11.3,"sh":15.4,"sm":13.4,"ml":36.0,"mh":36.0,"mm":36.0,"pl":47.0,"ph":48.0,"pm":47.5,"o3l":18.0,"o3h":18.0,"o3m":18.0,"o6l":29.0,"o6h":30.0,"o6m":29.5,"r":1.64,"n3":false},{"o":"Apple Seed Oil","s":"Malus deomestica","sl":14.1,"sh":24.3,"sm":19.2,"ml":42.2,"mh":56.3,"mm":49.2,"pl":58.0,"ph":72.4,"pm":65.2,"o3l":0.0,"o3h":1.0,"o3m":0.5,"o6l":58.0,"o6h":71.4,"o6m":64.7,"r":129.4,"n3":false},{"o":"Argemone Oil","s":"Argemone mexicana","sl":8.0,"sh":20.5,"sm":14.2,"ml":22.0,"mh":35.0,"mm":28.5,"pl":48.0,"ph":62.0,"pm":55.0,"o3l":null,"o3h":null,"o3m":null,"o6l":48.0,"o6h":62.0,"o6m":55.0,"r":null,"n3":true},{"o":"Apple Seed Oil","s":"Malus deomestica","sl":13.4,"sh":13.4,"sm":13.4,"ml":77.4,"mh":77.4,"mm":77.4,"pl":2.0,"ph":2.0,"pm":2.0,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":null,"o6h":null,"o6m":null,"r":0.0,"n3":false},{"o":"Avocado (Pulp) Oil","s":"Persea americana","sl":9.4,"sh":19.0,"sm":14.2,"ml":58.7,"mh":83.0,"mm":70.8,"pl":18.5,"ph":31.5,"pm":25.0,"o3l":0.0,"o3h":2.0,"o3m":1.0,"o6l":18.5,"o6h":29.5,"o6m":24.0,"r":24.0,"n3":false},{"o":"Asparagus Seed Oil","s":"","sl":16.3,"sh":16.3,"sm":16.3,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Avocado Oil","s":"Persea gratissima","sl":9.4,"sh":21.0,"sm":15.2,"ml":58.1,"mh":84.1,"mm":71.1,"pl":11.0,"ph":16.0,"pm":13.5,"o3l":1.0,"o3h":2.0,"o3m":1.5,"o6l":10.0,"o6h":14.0,"o6m":12.0,"r":8.0,"n3":false},{"o":"Avocado (Pulp) Oil","s":"Persea americana","sl":6.8,"sh":36.8,"sm":21.8,"ml":15.3,"mh":52.9,"mm":34.1,"pl":18.0,"ph":50.8,"pm":34.4,"o3l":0.0,"o3h":22.0,"o3m":11.0,"o6l":18.0,"o6h":28.8,"o6m":23.4,"r":2.13,"n3":false},{"o":"Avocado Oil","s":"Persea gratissima","sl":59.0,"sh":108.5,"sm":83.8,"ml":9.0,"mh":20.0,"mm":14.5,"pl":2.6,"ph":8.2,"pm":5.4,"o3l":null,"o3h":null,"o3m":null,"o6l":2.6,"o6h":8.2,"o6m":5.4,"r":null,"n3":true},{"o":"Bacury (Barcuri) Seed Fat","s":"Platonia insignis","sl":41.8,"sh":89.3,"sm":65.6,"ml":32.4,"mh":35.2,"mm":33.8,"pl":4.8,"ph":7.0,"pm":5.9,"o3l":3.0,"o3h":3.4,"o3m":3.2,"o6l":1.8,"o6h":3.7,"o6m":2.7,"r":0.84,"n3":false},{"o":"Avocado Oil","s":"Persea gratissima","sl":14.8,"sh":14.8,"sm":14.8,"ml":30.0,"mh":30.0,"mm":30.0,"pl":55.2,"ph":55.2,"pm":55.2,"o3l":27.1,"o3h":27.1,"o3m":27.1,"o6l":28.1,"o6h":28.1,"o6m":28.1,"r":1.04,"n3":false},{"o":"Baguacu Pulp Oil","s":"Pindarea fastuosa","sl":38.3,"sh":38.3,"sm":38.3,"ml":47.7,"mh":47.7,"mm":47.7,"pl":8.9,"ph":8.9,"pm":8.9,"o3l":7.2,"o3h":7.2,"o3m":7.2,"o6l":1.7,"o6h":1.7,"o6m":1.7,"r":0.24,"n3":false},{"o":"Baguacu Seed Oil","s":"Pindarea fastuosa","sl":75.0,"sh":75.0,"sm":75.0,"ml":11.0,"mh":12.0,"mm":11.5,"pl":2.0,"ph":2.0,"pm":2.0,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":2.0,"o6m":2.0,"r":null,"n3":true},{"o":"Bahera Seed Oil","s":"Terminalia bellirica","sl":26.0,"sh":43.8,"sm":34.9,"ml":58.0,"mh":58.0,"mm":58.0,"pl":11.0,"ph":30.7,"pm":20.9,"o3l":null,"o3h":null,"o3m":null,"o6l":11.0,"o6h":30.7,"o6m":20.9,"r":null,"n3":true},{"o":"Kernel Oil","s":"Baillonella toxisperma","sl":41.0,"sh":41.0,"sm":41.0,"ml":55.0,"mh":55.0,"mm":55.0,"pl":4.0,"ph":4.0,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":4.0,"o6h":4.0,"o6m":4.0,"r":null,"n3":true},{"o":"Baobab Seed Oil","s":"Adansonia spp.","sl":19.7,"sh":48.6,"sm":34.1,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Baobab Seed Oil","s":"Adansonia spp.","sl":11.6,"sh":37.4,"sm":24.5,"ml":4.0,"mh":28.0,"mm":16.0,"pl":50.5,"ph":68.0,"pm":59.2,"o3l":0.5,"o3h":6.0,"o3m":3.2,"o6l":50.0,"o6h":62.0,"o6m":56.0,"r":17.5,"n3":false},{"o":"Barley Oil","s":"Hordeum vulgare","sl":31.0,"sh":31.0,"sm":31.0,"ml":52.8,"mh":52.8,"mm":52.8,"pl":16.1,"ph":16.1,"pm":16.1,"o3l":0.3,"o3h":0.3,"o3m":0.3,"o6l":15.8,"o6h":15.8,"o6m":15.8,"r":52.67,"n3":false},{"o":"Basella Rubra Seed Oil","s":"Basella rubra","sl":8.5,"sh":15.3,"sm":11.9,"ml":9.4,"mh":13.5,"mm":11.5,"pl":115.6,"ph":152.6,"pm":134.1,"o3l":98.6,"o3h":119.6,"o3m":109.1,"o6l":17.0,"o6h":33.0,"o6m":25.0,"r":0.23,"n3":false},{"o":"Bauhinia Triandra Seed Oil","s":"Bauhinia triandra","sl":34.2,"sh":37.5,"sm":35.8,"ml":18.8,"mh":18.8,"mm":18.8,"pl":89.7,"ph":89.8,"pm":89.8,"o3l":44.9,"o3h":44.9,"o3m":44.9,"o6l":44.8,"o6h":44.9,"o6m":44.8,"r":1.0,"n3":false},{"o":"Bauhinia Retusa Seed Oil","s":"Bauhinia retusa","sl":32.2,"sh":32.9,"sm":32.5,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Bauhinia Retusa Seed Oil","s":"Bauhinia retusa","sl":30.0,"sh":43.7,"sm":36.9,"ml":14.2,"mh":17.4,"mm":15.8,"pl":36.8,"ph":47.4,"pm":42.1,"o3l":0.0,"o3h":0.8,"o3m":0.4,"o6l":36.8,"o6h":46.6,"o6m":41.7,"r":104.25,"n3":false},{"o":"Beechnut Kernel Oil","s":"","sl":8.4,"sh":12.5,"sm":10.4,"ml":37.1,"mh":37.1,"mm":37.1,"pl":59.0,"ph":98.2,"pm":78.6,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":58.6,"o6h":97.8,"o6m":78.2,"r":195.5,"n3":false},{"o":"Bean Oil","s":"Phaseolus spp.","sl":22.6,"sh":33.4,"sm":28.0,"ml":7.4,"mh":12.1,"mm":9.8,"pl":30.0,"ph":39.2,"pm":34.6,"o3l":null,"o3h":null,"o3m":null,"o6l":30.0,"o6h":39.2,"o6m":34.6,"r":null,"n3":true},{"o":"Bean Oil","s":"Phaseolus spp.","sl":19.0,"sh":19.0,"sm":19.0,"ml":37.2,"mh":37.2,"mm":37.2,"pl":43.7,"ph":43.7,"pm":43.7,"o3l":0.5,"o3h":0.5,"o3m":0.5,"o6l":43.2,"o6h":43.2,"o6m":43.2,"r":86.4,"n3":false},{"o":"Benincasa (Winter Squash) Wax","s":"Benincasa hispida","sl":12.5,"sh":12.5,"sm":12.5,"ml":19.2,"mh":19.2,"mm":19.2,"pl":68.3,"ph":68.3,"pm":68.3,"o3l":null,"o3h":null,"o3m":null,"o6l":68.3,"o6h":68.3,"o6m":68.3,"r":null,"n3":true},{"o":"Bengal Gram (Chickpea) Oil","s":"Cicer arietinum","sl":10.3,"sh":25.1,"sm":17.7,"ml":0.2,"mh":0.9,"mm":0.6,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Bird Cherry Kernel Oil","s":"Prunus padus","sl":3.2,"sh":5.8,"sm":4.5,"ml":37.7,"mh":38.9,"mm":38.3,"pl":55.9,"ph":57.9,"pm":56.9,"o3l":9.9,"o3h":10.1,"o3m":10.0,"o6l":46.0,"o6h":47.8,"o6m":46.9,"r":4.69,"n3":false},{"o":"Bitter Vetch Seed Oil","s":"Lathyrus cicera","sl":24.4,"sh":28.8,"sm":26.6,"ml":57.3,"mh":58.3,"mm":57.8,"pl":12.6,"ph":12.8,"pm":12.7,"o3l":0.6,"o3h":0.8,"o3m":0.7,"o6l":12.0,"o6h":12.0,"o6m":12.0,"r":17.14,"n3":false},{"o":"Bittersweet Oil","s":"Celastrus scandens","sl":12.0,"sh":12.0,"sm":12.0,"ml":null,"mh":null,"mm":null,"pl":68.0,"ph":68.0,"pm":68.0,"o3l":24.0,"o3h":24.0,"o3m":24.0,"o6l":44.0,"o6h":44.0,"o6m":44.0,"r":1.83,"n3":false},{"o":"Bitter Vetch Seed Oil","s":"Lathyrus cicera","sl":14.6,"sh":24.9,"sm":19.8,"ml":4.8,"mh":29.6,"mm":17.2,"pl":55.3,"ph":65.9,"pm":60.6,"o3l":47.8,"o3h":52.6,"o3m":50.2,"o6l":7.2,"o6h":13.0,"o6m":10.1,"r":0.2,"n3":false},{"o":"Blackcurrant Oil","s":"Ribes nigrum","sl":6.8,"sh":10.5,"sm":8.7,"ml":9.9,"mh":14.2,"mm":12.1,"pl":83.6,"ph":102.0,"pm":92.8,"o3l":24.4,"o3h":28.0,"o3m":26.2,"o6l":57.2,"o6h":70.0,"o6m":63.6,"r":2.43,"n3":false},{"o":"Bliphia Sapida Seed Oil","s":"Bliphia sapida","sl":17.0,"sh":18.0,"sm":17.5,"ml":54.0,"mh":55.0,"mm":54.5,"pl":27.0,"ph":27.0,"pm":27.0,"o3l":8.0,"o3h":8.0,"o3m":8.0,"o6l":19.0,"o6h":19.0,"o6m":19.0,"r":2.38,"n3":false},{"o":"Bladdernut Oil","s":"Staphylea pinnata","sl":28.1,"sh":29.3,"sm":28.7,"ml":34.0,"mh":35.4,"mm":34.7,"pl":33.3,"ph":34.5,"pm":33.9,"o3l":0.3,"o3h":0.5,"o3m":0.4,"o6l":33.0,"o6h":34.0,"o6m":33.5,"r":83.75,"n3":false},{"o":"Bombax Constantum Seed Oil","s":"Bombax constantum","sl":15.0,"sh":16.0,"sm":15.5,"ml":49.0,"mh":49.0,"mm":49.0,"pl":13.0,"ph":13.0,"pm":13.0,"o3l":null,"o3h":null,"o3m":null,"o6l":13.0,"o6h":13.0,"o6m":13.0,"r":null,"n3":true},{"o":"Blueberry Seed Oil","s":"Vaccinium myrtillus","sl":56.4,"sh":63.6,"sm":60.0,"ml":18.9,"mh":18.9,"mm":18.9,"pl":5.6,"ph":6.6,"pm":6.1,"o3l":null,"o3h":null,"o3m":null,"o6l":5.6,"o6h":6.6,"o6m":6.1,"r":null,"n3":true},{"o":"Borage Oil","s":"Borago officinalis","sl":12.0,"sh":21.5,"sm":16.7,"ml":10.4,"mh":21.7,"mm":16.1,"pl":52.1,"ph":68.2,"pm":60.1,"o3l":0.2,"o3h":1.2,"o3m":0.8,"o6l":51.6,"o6h":66.8,"o6m":59.2,"r":74.0,"n3":false},{"o":"Borage Oil","s":"Borago officinalis","sl":14.8,"sh":15.6,"sm":15.2,"ml":17.9,"mh":22.1,"mm":20.0,"pl":60.9,"ph":64.3,"pm":62.6,"o3l":1.8,"o3h":2.2,"o3m":2.0,"o6l":59.1,"o6h":62.1,"o6m":60.6,"r":30.3,"n3":false},{"o":"Bombax Munguba Seed Oil","s":"Bombax munguba","sl":55.3,"sh":69.7,"sm":62.5,"ml":34.0,"mh":37.0,"mm":35.5,"pl":0.2,"ph":1.0,"pm":0.6,"o3l":null,"o3h":null,"o3m":null,"o6l":0.2,"o6h":1.0,"o6m":0.6,"r":null,"n3":true},{"o":"Brachyandra Calophylla Oil","s":"Brachyandra calophylla","sl":94.1,"sh":94.1,"sm":94.1,"ml":2.0,"mh":2.0,"mm":2.0,"pl":3.3,"ph":3.3,"pm":3.3,"o3l":0.3,"o3h":0.3,"o3m":0.3,"o6l":3.0,"o6h":3.0,"o6m":3.0,"r":10.0,"n3":false},{"o":"Boxwood Seed Oil","s":"Buxus sempervirens","sl":14.6,"sh":14.6,"sm":14.6,"ml":29.8,"mh":29.8,"mm":29.8,"pl":55.6,"ph":55.6,"pm":55.6,"o3l":1.2,"o3h":1.2,"o3m":1.2,"o6l":54.4,"o6h":54.4,"o6m":54.4,"r":45.33,"n3":false},{"o":"Boxwood Seed Oil","s":"Buxus sempervirens","sl":34.7,"sh":34.9,"sm":34.8,"ml":20.8,"mh":20.8,"mm":20.8,"pl":44.5,"ph":44.6,"pm":44.6,"o3l":null,"o3h":null,"o3m":null,"o6l":44.5,"o6h":44.6,"o6m":44.6,"r":null,"n3":true},{"o":"Brassica Chinensis Seed Oil","s":"Brassica chinensis","sl":4.8,"sh":6.0,"sm":5.4,"ml":64.7,"mh":73.2,"mm":68.9,"pl":28.0,"ph":29.8,"pm":28.9,"o3l":15.8,"o3h":15.8,"o3m":15.8,"o6l":11.7,"o6h":13.4,"o6m":12.5,"r":0.79,"n3":false},{"o":"Brazil Nut Oil","s":"","sl":17.0,"sh":28.5,"sm":22.8,"ml":29.3,"mh":48.3,"mm":38.8,"pl":30.0,"ph":47.0,"pm":38.5,"o3l":null,"o3h":null,"o3m":null,"o6l":30.0,"o6h":47.0,"o6m":38.5,"r":null,"n3":true},{"o":"Brassica Oleracea Seed Oil","s":"Brassica oleracea","sl":5.6,"sh":5.6,"sm":5.6,"ml":69.1,"mh":69.1,"mm":69.1,"pl":20.5,"ph":20.5,"pm":20.5,"o3l":8.2,"o3h":8.2,"o3m":8.2,"o6l":11.9,"o6h":11.9,"o6m":11.9,"r":1.45,"n3":false},{"o":"Brown Algae Oil","s":"Sargassum pallidum","sl":26.8,"sh":27.8,"sm":27.3,"ml":14.4,"mh":14.4,"mm":14.4,"pl":28.7,"ph":28.7,"pm":28.7,"o3l":18.3,"o3h":18.3,"o3m":18.3,"o6l":10.4,"o6h":10.4,"o6m":10.4,"r":0.57,"n3":false},{"o":"Brown Algae Oil","s":"Laminaria japonica","sl":18.6,"sh":18.6,"sm":18.6,"ml":12.3,"mh":12.3,"mm":12.3,"pl":8.4,"ph":8.4,"pm":8.4,"o3l":null,"o3h":null,"o3m":null,"o6l":8.4,"o6h":8.4,"o6m":8.4,"r":null,"n3":true},{"o":"Brown Algae Oil","s":"Laminaria japonica","sl":16.8,"sh":16.8,"sm":16.8,"ml":16.9,"mh":16.9,"mm":16.9,"pl":58.8,"ph":58.8,"pm":58.8,"o3l":null,"o3h":null,"o3m":null,"o6l":58.8,"o6h":58.8,"o6m":58.8,"r":null,"n3":true},{"o":"Buffalo Gourd Oil","s":"Cucurbita foetidissima","sl":7.0,"sh":34.6,"sm":20.8,"ml":10.0,"mh":32.0,"mm":21.0,"pl":38.0,"ph":77.2,"pm":57.6,"o3l":null,"o3h":null,"o3m":null,"o6l":38.0,"o6h":77.2,"o6m":57.6,"r":null,"n3":true},{"o":"Buchanania Lanzan Oil","s":"","sl":39.6,"sh":72.4,"sm":56.0,"ml":56.1,"mh":56.1,"mm":56.1,"pl":6.0,"ph":20.0,"pm":13.0,"o3l":null,"o3h":null,"o3m":null,"o6l":6.0,"o6h":20.0,"o6m":13.0,"r":null,"n3":true},{"o":"Buchanania Lanzan Oil","s":"","sl":2.4,"sh":2.4,"sm":2.4,"ml":19.0,"mh":19.0,"mm":19.0,"pl":78.0,"ph":78.0,"pm":78.0,"o3l":16.0,"o3h":16.0,"o3m":16.0,"o6l":62.0,"o6h":62.0,"o6m":62.0,"r":3.88,"n3":false},{"o":"Seed Oil","s":"Caesalpinia pulcherrima","sl":25.0,"sh":38.8,"sm":31.9,"ml":12.6,"mh":17.1,"mm":14.9,"pl":99.6,"ph":105.7,"pm":102.7,"o3l":0.0,"o3h":1.9,"o3m":0.9,"o6l":99.6,"o6h":103.8,"o6m":101.7,"r":113.0,"n3":false},{"o":"Calendula Seed Oil","s":"Calendula officinalis","sl":4.1,"sh":7.9,"sm":6.0,"ml":4.2,"mh":4.2,"mm":4.2,"pl":115.6,"ph":122.7,"pm":119.2,"o3l":0.0,"o3h":1.1,"o3m":0.6,"o6l":56.5,"o6h":62.5,"o6m":59.5,"r":99.17,"n3":false},{"o":"Seed Oil","s":"Caesalpinia pulcherrima","sl":93.0,"sh":93.0,"sm":93.0,"ml":5.0,"mh":5.0,"mm":5.0,"pl":2.0,"ph":2.0,"pm":2.0,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":2.0,"o6m":2.0,"r":null,"n3":true},{"o":"Camellia Oleifera Seed Oil","s":"Camellia oleifera","sl":10.6,"sh":24.8,"sm":17.7,"ml":78.4,"mh":78.4,"mm":78.4,"pl":5.8,"ph":11.9,"pm":8.9,"o3l":0.5,"o3h":1.1,"o3m":0.8,"o6l":5.0,"o6h":10.5,"o6m":7.8,"r":9.75,"n3":false},{"o":"Seed Oil","s":"Caesalpinia pulcherrima","sl":5.9,"sh":12.7,"sm":9.3,"ml":12.0,"mh":26.0,"mm":19.0,"pl":45.0,"ph":66.0,"pm":55.5,"o3l":33.0,"o3h":43.1,"o3m":38.0,"o6l":12.0,"o6h":22.9,"o6m":17.4,"r":0.46,"n3":false},{"o":"Camellia Sinensis Seed Oil","s":"Camellia sinensis","sl":17.8,"sh":39.5,"sm":28.6,"ml":42.7,"mh":58.4,"mm":50.5,"pl":19.9,"ph":37.0,"pm":28.4,"o3l":null,"o3h":null,"o3m":null,"o6l":19.9,"o6h":37.0,"o6m":28.4,"r":null,"n3":true},{"o":"Camphor Kernel Fat","s":"Cinnamomum camphora","sl":34.1,"sh":159.1,"sm":96.6,"ml":1.0,"mh":3.0,"mm":2.0,"pl":0.0,"ph":2.0,"pm":1.0,"o3l":null,"o3h":null,"o3m":null,"o6l":0.0,"o6h":2.0,"o6m":1.0,"r":null,"n3":true},{"o":"Camellia Sinensis Seed Oil","s":"Camellia sinensis","sl":31.4,"sh":31.4,"sm":31.4,"ml":33.6,"mh":33.6,"mm":33.6,"pl":34.5,"ph":34.5,"pm":34.5,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":34.0,"o6h":34.0,"o6m":34.0,"r":85.0,"n3":false},{"o":"Candlenut (Lumbang) Oil","s":"Aleurites moluccana","sl":7.0,"sh":16.4,"sm":11.7,"ml":11.0,"mh":35.0,"mm":23.0,"pl":57.9,"ph":84.0,"pm":71.0,"o3l":24.0,"o3h":35.0,"o3m":29.5,"o6l":33.9,"o6h":49.0,"o6m":41.5,"r":1.41,"n3":false},{"o":"Caraway Seed Oil","s":"Carum carvi","sl":4.1,"sh":6.8,"sm":5.4,"ml":41.7,"mh":83.1,"mm":62.4,"pl":30.0,"ph":34.5,"pm":32.2,"o3l":0.0,"o3h":0.6,"o3m":0.3,"o6l":30.0,"o6h":33.9,"o6m":31.9,"r":106.33,"n3":false},{"o":"Cape Marigold Seed Oil","s":"Dimorphotheca pluvialis","sl":4.2,"sh":4.9,"sm":4.6,"ml":16.4,"mh":22.1,"mm":19.2,"pl":11.6,"ph":13.0,"pm":12.3,"o3l":0.6,"o3h":0.6,"o3m":0.6,"o6l":11.0,"o6h":12.4,"o6m":11.7,"r":19.5,"n3":false},{"o":"Cape Marigold Seed Oil","s":"Dimorphotheca pluvialis","sl":12.1,"sh":17.6,"sm":14.9,"ml":8.0,"mh":10.0,"mm":9.0,"pl":50.0,"ph":52.4,"pm":51.2,"o3l":0.0,"o3h":0.4,"o3m":0.2,"o6l":50.0,"o6h":52.0,"o6m":51.0,"r":255.0,"n3":false},{"o":"Carline Thistle Oil","s":"","sl":12.5,"sh":23.0,"sm":17.8,"ml":21.1,"mh":31.7,"mm":26.4,"pl":51.2,"ph":61.6,"pm":56.4,"o3l":1.9,"o3h":2.2,"o3m":2.0,"o6l":49.1,"o6h":59.0,"o6m":54.0,"r":27.0,"n3":false},{"o":"Carrot Seed Oil","s":"Daucus carota","sl":3.8,"sh":7.3,"sm":5.5,"ml":60.4,"mh":88.6,"mm":74.5,"pl":10.6,"ph":24.4,"pm":17.5,"o3l":0.0,"o3h":0.4,"o3m":0.2,"o6l":10.6,"o6h":24.0,"o6m":17.3,"r":86.5,"n3":false},{"o":"Carline Thistle Oil","s":"","sl":12.3,"sh":12.3,"sm":12.3,"ml":48.4,"mh":48.4,"mm":48.4,"pl":37.0,"ph":37.0,"pm":37.0,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":2.5,"n3":false},{"o":"Casca-de Tatu Seed Oil","s":"Heisteria silvanii","sl":15.7,"sh":26.8,"sm":21.2,"ml":57.6,"mh":65.5,"mm":61.5,"pl":15.6,"ph":18.6,"pm":17.1,"o3l":null,"o3h":null,"o3m":null,"o6l":15.6,"o6h":18.6,"o6m":17.1,"r":null,"n3":true},{"o":"Cashew Nut Oil","s":"Anacardium occidentale","sl":6.3,"sh":29.4,"sm":17.8,"ml":57.6,"mh":80.9,"mm":69.2,"pl":23.3,"ph":42.6,"pm":32.9,"o3l":null,"o3h":null,"o3m":null,"o6l":23.3,"o6h":42.6,"o6m":32.9,"r":null,"n3":true},{"o":"Cashew Nut Oil","s":"Anacardium occidentale","sl":21.2,"sh":46.3,"sm":33.8,"ml":14.0,"mh":38.2,"mm":26.1,"pl":39.0,"ph":48.2,"pm":43.6,"o3l":1.0,"o3h":1.2,"o3m":1.1,"o6l":38.0,"o6h":47.0,"o6m":42.5,"r":38.64,"n3":false},{"o":"Cassava Oil","s":"Manihot esculenta","sl":15.8,"sh":30.2,"sm":23.0,"ml":0.4,"mh":1.4,"mm":0.9,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Cassia Seed Oil","s":"Cassia obtusifolia","sl":31.7,"sh":32.7,"sm":32.2,"ml":25.0,"mh":25.8,"mm":25.4,"pl":39.1,"ph":39.3,"pm":39.2,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":38.1,"o6h":38.3,"o6m":38.2,"r":38.2,"n3":false},{"o":"Cassia Siamea Seed Oil","s":"Cassia siamea","sl":22.2,"sh":32.6,"sm":27.4,"ml":12.0,"mh":12.3,"mm":12.2,"pl":43.4,"ph":59.3,"pm":51.4,"o3l":0.7,"o3h":3.4,"o3m":2.0,"o6l":42.7,"o6h":55.9,"o6m":49.3,"r":24.65,"n3":false},{"o":"Cassia Seed Oil","s":"Cassia obtusifolia","sl":23.7,"sh":25.2,"sm":24.4,"ml":33.0,"mh":33.0,"mm":33.0,"pl":41.9,"ph":44.0,"pm":43.0,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":40.9,"o6h":43.0,"o6m":42.0,"r":42.0,"n3":false},{"o":"Castor Oil","s":"Ricinus communis","sl":3.7,"sh":6.8,"sm":5.2,"ml":2.9,"mh":6.9,"mm":4.9,"pl":3.0,"ph":6.9,"pm":5.0,"o3l":0.0,"o3h":0.9,"o3m":0.5,"o6l":3.0,"o6h":6.0,"o6m":4.5,"r":9.0,"n3":false},{"o":"Cay-Cay Fat","s":"Irvingia oliveri","sl":94.5,"sh":95.0,"sm":94.8,"ml":5.0,"mh":5.0,"mm":5.0,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Castor Oil","s":"Ricinus communis","sl":26.0,"sh":26.3,"sm":26.1,"ml":11.4,"mh":11.4,"mm":11.4,"pl":60.5,"ph":61.4,"pm":61.0,"o3l":29.5,"o3h":30.0,"o3m":29.8,"o6l":31.0,"o6h":31.4,"o6m":31.2,"r":1.05,"n3":false},{"o":"Chaulmoogra Oil","s":"Hydnocarpus spp.","sl":0.0,"sh":12.5,"sm":6.2,"ml":0.0,"mh":13.5,"mm":6.8,"pl":0.0,"ph":1.3,"pm":0.7,"o3l":null,"o3h":null,"o3m":null,"o6l":0.0,"o6h":1.3,"o6m":0.7,"r":null,"n3":true},{"o":"Celery Seed Oil","s":"Apium graveolens","sl":3.9,"sh":7.0,"sm":5.5,"ml":57.7,"mh":91.7,"mm":74.7,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Celery Seed Oil","s":"Apium graveolens","sl":6.2,"sh":13.0,"sm":9.6,"ml":35.0,"mh":49.0,"mm":42.0,"pl":85.0,"ph":100.0,"pm":92.5,"o3l":null,"o3h":null,"o3m":null,"o6l":85.0,"o6h":100.0,"o6m":92.5,"r":null,"n3":true},{"o":"Stone) Oil","s":"Prunus cerasus","sl":4.8,"sh":21.5,"sm":13.2,"ml":32.5,"mh":54.1,"mm":43.3,"pl":125.4,"ph":168.3,"pm":146.9,"o3l":0.5,"o3h":10.1,"o3m":5.3,"o6l":124.9,"o6h":158.2,"o6m":141.6,"r":26.72,"n3":false},{"o":"Stone) Oil","s":"Prunus cerasus","sl":3.1,"sh":6.5,"sm":4.8,"ml":41.5,"mh":81.9,"mm":61.7,"pl":14.0,"ph":53.7,"pm":33.9,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":14.0,"o6h":53.5,"o6m":33.8,"r":338.0,"n3":false},{"o":"Stone) Oil","s":"Prunus cerasus","sl":12.1,"sh":16.2,"sm":14.1,"ml":47.5,"mh":55.7,"mm":51.6,"pl":65.7,"ph":67.9,"pm":66.8,"o3l":2.0,"o3h":4.2,"o3m":3.1,"o6l":63.7,"o6h":63.7,"o6m":63.7,"r":20.55,"n3":false},{"o":"Chervil Seed Oil","s":"Anthriscus spp.","sl":7.3,"sh":26.6,"sm":17.0,"ml":4.0,"mh":8.2,"mm":6.1,"pl":21.6,"ph":115.3,"pm":68.5,"o3l":6.3,"o3h":69.0,"o3m":37.6,"o6l":15.3,"o6h":46.3,"o6m":30.8,"r":0.82,"n3":false},{"o":"Chickling Vetch Seed Oil","s":"Lathyrus sativus","sl":20.3,"sh":42.3,"sm":31.3,"ml":3.0,"mh":4.5,"mm":3.8,"pl":48.9,"ph":137.3,"pm":93.1,"o3l":0.6,"o3h":60.7,"o3m":30.6,"o6l":48.2,"o6h":76.6,"o6m":62.4,"r":2.04,"n3":false},{"o":"Chinese Soapberry Seed Oil","s":"Sapindus mukorossi","sl":9.6,"sh":15.2,"sm":12.4,"ml":70.2,"mh":86.8,"mm":78.5,"pl":11.7,"ph":35.4,"pm":23.5,"o3l":2.1,"o3h":7.4,"o3m":4.7,"o6l":9.6,"o6h":28.0,"o6m":18.8,"r":4.0,"n3":false},{"o":"Chinese Vegetable Tallow","s":"Sapium sebiferum","sl":58.0,"sh":86.7,"sm":72.3,"ml":20.0,"mh":35.0,"mm":27.5,"pl":0.0,"ph":6.2,"pm":3.1,"o3l":0.0,"o3h":4.2,"o3m":2.1,"o6l":0.0,"o6h":2.0,"o6m":1.0,"r":0.48,"n3":false},{"o":"Chinese Soapberry Seed Oil","s":"Sapindus mukorossi","sl":37.1,"sh":39.2,"sm":38.2,"ml":55.0,"mh":58.0,"mm":56.5,"pl":5.0,"ph":6.0,"pm":5.5,"o3l":null,"o3h":null,"o3m":null,"o6l":5.0,"o6h":6.0,"o6m":5.5,"r":null,"n3":true},{"o":"Coronarium Oil","s":"Chrysanthemum coronarium","sl":12.5,"sh":12.5,"sm":12.5,"ml":4.7,"mh":4.7,"mm":4.7,"pl":78.0,"ph":78.0,"pm":78.0,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":77.8,"o6h":77.8,"o6m":77.8,"r":778.0,"n3":false},{"o":"Chirongi Oil","s":"Buchanania latifolia","sl":17.5,"sh":30.0,"sm":23.8,"ml":null,"mh":null,"mm":null,"pl":6.0,"ph":15.0,"pm":10.5,"o3l":null,"o3h":null,"o3m":null,"o6l":6.0,"o6h":15.0,"o6m":10.5,"r":null,"n3":true},{"o":"Cimicifuga Racemosa Oil","s":"Cimicifuga racemosa","sl":10.4,"sh":10.7,"sm":10.6,"ml":22.0,"mh":22.2,"mm":22.1,"pl":52.7,"ph":56.7,"pm":54.7,"o3l":17.1,"o3h":17.1,"o3m":17.1,"o6l":35.6,"o6h":39.6,"o6m":37.6,"r":2.2,"n3":false},{"o":"Citrullus Colocynthis Oil","s":"Citrullus colocynthis","sl":17.8,"sh":24.9,"sm":21.4,"ml":11.4,"mh":25.4,"mm":18.4,"pl":50.7,"ph":64.3,"pm":57.5,"o3l":0.1,"o3h":0.9,"o3m":0.5,"o6l":50.6,"o6h":63.4,"o6m":57.0,"r":114.0,"n3":false},{"o":"Cimicifuga Racemosa Oil","s":"Cimicifuga racemosa","sl":26.3,"sh":37.9,"sm":32.1,"ml":23.0,"mh":24.0,"mm":23.5,"pl":72.5,"ph":86.4,"pm":79.5,"o3l":5.1,"o3h":9.0,"o3m":7.0,"o6l":67.4,"o6h":77.4,"o6m":72.4,"r":10.34,"n3":false},{"o":"Cocoa Butter","s":"Theobroma cocoa","sl":55.1,"sh":74.9,"sm":65.0,"ml":31.0,"mh":35.6,"mm":33.3,"pl":1.5,"ph":4.3,"pm":2.9,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":1.4,"o6h":4.2,"o6m":2.8,"r":28.0,"n3":false},{"o":"Cloudberry Seed Oil","s":"Rubus chamaemorus","sl":4.5,"sh":5.5,"sm":5.0,"ml":17.6,"mh":17.6,"mm":17.6,"pl":76.0,"ph":83.0,"pm":79.5,"o3l":32.0,"o3h":32.0,"o3m":32.0,"o6l":44.0,"o6h":51.0,"o6m":47.5,"r":1.48,"n3":false},{"o":"Coconut Oil","s":"Cocos nucifera","sl":40.0,"sh":74.1,"sm":57.1,"ml":12.3,"mh":24.0,"mm":18.2,"pl":37.3,"ph":47.6,"pm":42.5,"o3l":1.3,"o3h":1.7,"o3m":1.5,"o6l":36.0,"o6h":45.9,"o6m":41.0,"r":27.33,"n3":false},{"o":"Cocoa Butter","s":"Theobroma cocoa","sl":21.3,"sh":32.7,"sm":27.0,"ml":12.4,"mh":20.2,"mm":16.3,"pl":25.5,"ph":37.6,"pm":31.6,"o3l":null,"o3h":null,"o3m":null,"o6l":25.5,"o6h":37.6,"o6m":31.6,"r":null,"n3":true},{"o":"Coconut Oil","s":"Cocos nucifera","sl":37.0,"sh":40.0,"sm":38.5,"ml":23.0,"mh":23.0,"mm":23.0,"pl":32.0,"ph":32.0,"pm":32.0,"o3l":null,"o3h":null,"o3m":null,"o6l":32.0,"o6h":32.0,"o6m":32.0,"r":null,"n3":true},{"o":"Coincya Longirostra Oil","s":"Coincya longirostra","sl":6.0,"sh":8.4,"sm":7.2,"ml":46.1,"mh":51.9,"mm":49.0,"pl":55.4,"ph":63.4,"pm":59.4,"o3l":25.3,"o3h":30.1,"o3m":27.7,"o6l":29.2,"o6h":32.4,"o6m":30.8,"r":1.11,"n3":false},{"o":"Coconut Oil","s":"Cocos nucifera","sl":73.6,"sh":88.8,"sm":81.2,"ml":8.0,"mh":10.0,"mm":9.0,"pl":1.0,"ph":3.6,"pm":2.3,"o3l":null,"o3h":null,"o3m":null,"o6l":1.0,"o6h":3.6,"o6m":2.3,"r":null,"n3":true},{"o":"Coconut Oil","s":"Cocos nucifera","sl":5.5,"sh":10.4,"sm":8.0,"ml":45.5,"mh":64.8,"mm":55.1,"pl":45.3,"ph":74.2,"pm":59.8,"o3l":17.4,"o3h":30.1,"o3m":23.8,"o6l":27.6,"o6h":43.4,"o6m":35.5,"r":1.49,"n3":false},{"o":"Coincya Monensis Oil","s":"Coincya monensis","sl":5.4,"sh":9.0,"sm":7.2,"ml":46.6,"mh":56.7,"mm":51.7,"pl":47.6,"ph":67.8,"pm":57.7,"o3l":21.4,"o3h":27.8,"o3m":24.6,"o6l":25.8,"o6h":39.1,"o6m":32.5,"r":1.32,"n3":false},{"o":"Coincya Transtagana Oil","s":"Coincya transtagana","sl":4.2,"sh":6.4,"sm":5.3,"ml":0.7,"mh":0.7,"mm":0.7,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Common Hop Oil","s":"Humulus lupulus","sl":10.0,"sh":10.0,"sm":10.0,"ml":10.0,"mh":10.0,"mm":10.0,"pl":80.0,"ph":80.0,"pm":80.0,"o3l":15.0,"o3h":15.0,"o3m":15.0,"o6l":65.0,"o6h":65.0,"o6m":65.0,"r":4.33,"n3":false},{"o":"Common Hawthorn Oil","s":"Crataegus monogyna","sl":9.2,"sh":9.2,"sm":9.2,"ml":37.4,"mh":37.4,"mm":37.4,"pl":52.8,"ph":52.8,"pm":52.8,"o3l":0.9,"o3h":0.9,"o3m":0.9,"o6l":51.9,"o6h":51.9,"o6m":51.9,"r":57.67,"n3":false},{"o":"Common Hawthorn Oil","s":"Crataegus monogyna","sl":12.7,"sh":12.7,"sm":12.7,"ml":80.4,"mh":80.4,"mm":80.4,"pl":6.9,"ph":6.9,"pm":6.9,"o3l":null,"o3h":null,"o3m":null,"o6l":6.9,"o6h":6.9,"o6m":6.9,"r":null,"n3":true},{"o":"Common Juniper Oil","s":"Juniperus communis","sl":8.8,"sh":8.8,"sm":8.8,"ml":11.9,"mh":11.9,"mm":11.9,"pl":49.7,"ph":49.7,"pm":49.7,"o3l":12.6,"o3h":12.6,"o3m":12.6,"o6l":37.1,"o6h":37.1,"o6m":37.1,"r":2.94,"n3":false},{"o":"Comphrey Seed Oil","s":"Symphytum officinale","sl":8.6,"sh":8.6,"sm":8.6,"ml":17.1,"mh":17.1,"mm":17.1,"pl":73.5,"ph":73.5,"pm":73.5,"o3l":2.4,"o3h":2.4,"o3m":2.4,"o6l":69.9,"o6h":69.9,"o6m":69.9,"r":29.13,"n3":false},{"o":"Connarus Paniculatus Oil","s":"Connarus paniculatus","sl":1.4,"sh":1.4,"sm":1.4,"ml":0.3,"mh":0.3,"mm":0.3,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Cordia Rothii Seed Oil","s":"Cordia rothii","sl":37.0,"sh":37.0,"sm":37.0,"ml":8.0,"mh":8.0,"mm":8.0,"pl":40.0,"ph":40.0,"pm":40.0,"o3l":null,"o3h":null,"o3m":null,"o6l":40.0,"o6h":40.0,"o6m":40.0,"r":null,"n3":true},{"o":"Corchorus Olitorius Oil","s":"Corchorus olitorius","sl":17.9,"sh":63.5,"sm":40.7,"ml":10.9,"mh":18.4,"mm":14.6,"pl":22.3,"ph":75.8,"pm":49.0,"o3l":9.4,"o3h":9.4,"o3m":9.4,"o6l":12.9,"o6h":66.4,"o6m":39.6,"r":4.21,"n3":false},{"o":"Corchorus Olitorius Oil","s":"Corchorus olitorius","sl":3.6,"sh":11.3,"sm":7.4,"ml":32.2,"mh":33.1,"mm":32.6,"pl":7.3,"ph":18.3,"pm":12.8,"o3l":0.2,"o3h":0.9,"o3m":0.5,"o6l":7.0,"o6h":17.4,"o6m":12.2,"r":24.4,"n3":false},{"o":"Coriander Seed Oil","s":"Coriandrum sativum","sl":13.0,"sh":19.0,"sm":16.0,"ml":44.0,"mh":64.0,"mm":54.0,"pl":20.8,"ph":39.0,"pm":29.9,"o3l":0.8,"o3h":1.0,"o3m":0.9,"o6l":20.0,"o6h":38.0,"o6m":29.0,"r":32.22,"n3":false},{"o":"Corchorus Olitorius Oil","s":"Corchorus olitorius","sl":7.5,"sh":9.5,"sm":8.5,"ml":25.0,"mh":31.0,"mm":28.0,"pl":58.8,"ph":64.9,"pm":61.9,"o3l":0.8,"o3h":0.9,"o3m":0.9,"o6l":58.0,"o6h":64.0,"o6m":61.0,"r":67.78,"n3":false},{"o":"Corchorus Olitorius Oil","s":"Corchorus olitorius","sl":8.0,"sh":24.3,"sm":16.1,"ml":20.0,"mh":44.2,"mm":32.1,"pl":78.7,"ph":111.9,"pm":95.3,"o3l":0.0,"o3h":1.5,"o3m":0.8,"o6l":78.7,"o6h":110.4,"o6m":94.5,"r":118.12,"n3":false},{"o":"Corchorus Olitorius Oil","s":"Corchorus olitorius","sl":12.0,"sh":44.6,"sm":28.3,"ml":44.3,"mh":57.1,"mm":50.7,"pl":14.5,"ph":26.6,"pm":20.6,"o3l":null,"o3h":null,"o3m":null,"o6l":14.5,"o6h":26.6,"o6m":20.6,"r":null,"n3":true},{"o":"Cotton Tree Oil","s":"Bombax malabaricum","sl":20.5,"sh":46.9,"sm":33.7,"ml":14.2,"mh":25.1,"mm":19.6,"pl":85.2,"ph":123.9,"pm":104.5,"o3l":0.0,"o3h":0.4,"o3m":0.2,"o6l":85.2,"o6h":123.3,"o6m":104.2,"r":521.0,"n3":false},{"o":"Cowpea Oil","s":"Vigna unguiculata","sl":30.9,"sh":45.0,"sm":38.0,"ml":7.3,"mh":16.4,"mm":11.8,"pl":38.5,"ph":55.2,"pm":46.9,"o3l":20.0,"o3h":29.7,"o3m":24.9,"o6l":18.5,"o6h":25.5,"o6m":22.0,"r":0.88,"n3":false},{"o":"Couepia Longipendula Oil","s":"Couepia longipendula","sl":31.4,"sh":31.4,"sm":31.4,"ml":0.9,"mh":0.9,"mm":0.9,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Couepia Longipendula Oil","s":"Couepia longipendula","sl":3.2,"sh":16.2,"sm":9.7,"ml":63.4,"mh":80.9,"mm":72.2,"pl":11.9,"ph":20.7,"pm":16.3,"o3l":4.0,"o3h":7.0,"o3m":5.5,"o6l":6.9,"o6h":12.7,"o6m":9.8,"r":1.78,"n3":false},{"o":"Crepis Alpina Seed Oil","s":"Crepis spp.","sl":5.1,"sh":9.5,"sm":7.3,"ml":2.0,"mh":2.0,"mm":2.0,"pl":14.0,"ph":14.0,"pm":14.0,"o3l":null,"o3h":null,"o3m":null,"o6l":14.0,"o6h":14.0,"o6m":14.0,"r":null,"n3":true},{"o":"Crepis Alpina Seed Oil","s":"Crepis spp.","sl":53.3,"sh":71.3,"sm":62.3,"ml":16.0,"mh":16.0,"mm":16.0,"pl":6.7,"ph":65.4,"pm":36.0,"o3l":0.7,"o3h":3.0,"o3m":1.9,"o6l":6.0,"o6h":62.4,"o6m":34.2,"r":18.0,"n3":false},{"o":"Cryptolepis Buchnani Oil","s":"Cryptolepis buchnani","sl":41.2,"sh":41.2,"sm":41.2,"ml":5.5,"mh":5.5,"mm":5.5,"pl":7.4,"ph":7.4,"pm":7.4,"o3l":7.4,"o3h":7.4,"o3m":7.4,"o6l":null,"o6h":null,"o6m":null,"r":0.0,"n3":false},{"o":"Croton Seed Oil","s":"Croton tiglium","sl":1.5,"sh":1.5,"sm":1.5,"ml":56.0,"mh":56.0,"mm":56.0,"pl":19.0,"ph":29.0,"pm":24.0,"o3l":null,"o3h":null,"o3m":null,"o6l":19.0,"o6h":29.0,"o6m":24.0,"r":null,"n3":true},{"o":"Croton Seed Oil","s":"Croton tiglium","sl":11.4,"sh":11.6,"sm":11.5,"ml":52.0,"mh":52.0,"mm":52.0,"pl":35.8,"ph":36.4,"pm":36.1,"o3l":1.8,"o3h":2.0,"o3m":1.9,"o6l":34.0,"o6h":34.4,"o6m":34.2,"r":18.0,"n3":false},{"o":"Cucumeropsis Edulis Seed Oil","s":"Cucumeropsis edulis","sl":24.1,"sh":25.9,"sm":25.0,"ml":21.0,"mh":21.0,"mm":21.0,"pl":74.0,"ph":115.2,"pm":94.6,"o3l":62.0,"o3h":62.0,"o3m":62.0,"o6l":12.0,"o6h":53.2,"o6m":32.6,"r":0.53,"n3":false},{"o":"Seed Oil","s":"Cryptostegia grandiflora","sl":27.1,"sh":31.7,"sm":29.4,"ml":0.0,"mh":12.9,"mm":6.5,"pl":50.0,"ph":78.5,"pm":64.2,"o3l":0.0,"o3h":20.0,"o3m":10.0,"o6l":50.0,"o6h":58.5,"o6m":54.2,"r":5.42,"n3":false},{"o":"Cucumis Sativus Seed Oil","s":"Cucumis sativus","sl":24.6,"sh":24.6,"sm":24.6,"ml":18.8,"mh":18.8,"mm":18.8,"pl":54.7,"ph":54.7,"pm":54.7,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":54.3,"o6h":54.3,"o6m":54.3,"r":135.75,"n3":false},{"o":"Cumin Seed Oil","s":"Cuminum cyminum","sl":4.1,"sh":4.1,"sm":4.1,"ml":67.6,"mh":67.6,"mm":67.6,"pl":27.9,"ph":27.9,"pm":27.9,"o3l":null,"o3h":null,"o3m":null,"o6l":27.9,"o6h":27.9,"o6m":27.9,"r":null,"n3":true},{"o":"Cucurbita Pepo Seed Oil","s":"Cucurbita pepo","sl":26.2,"sh":26.2,"sm":26.2,"ml":16.0,"mh":16.0,"mm":16.0,"pl":56.4,"ph":56.4,"pm":56.4,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":56.2,"o6h":56.2,"o6m":56.2,"r":281.0,"n3":false},{"o":"Cucurbita Pepo Seed Oil","s":"Cucurbita pepo","sl":19.7,"sh":20.2,"sm":19.9,"ml":72.2,"mh":72.2,"mm":72.2,"pl":31.6,"ph":31.6,"pm":31.6,"o3l":null,"o3h":null,"o3m":null,"o6l":31.6,"o6h":31.6,"o6m":31.6,"r":null,"n3":true},{"o":"Cuphea Seed Oil","s":"Diploptychia painteri","sl":20.2,"sh":28.0,"sm":24.1,"ml":0.5,"mh":3.0,"mm":1.8,"pl":1.1,"ph":4.2,"pm":2.7,"o3l":0.1,"o3h":0.2,"o3m":0.2,"o6l":1.0,"o6h":4.0,"o6m":2.5,"r":12.5,"n3":false},{"o":"Cucurbita Pepo Seed Oil","s":"Cucurbita pepo","sl":87.7,"sh":100.4,"sm":94.1,"ml":1.0,"mh":4.0,"mm":2.5,"pl":2.1,"ph":4.2,"pm":3.2,"o3l":0.1,"o3h":0.2,"o3m":0.2,"o6l":2.0,"o6h":4.0,"o6m":3.0,"r":15.0,"n3":false},{"o":"Cucurbita Pepo Seed Oil","s":"Cucurbita pepo","sl":84.4,"sh":102.0,"sm":93.2,"ml":1.0,"mh":2.7,"mm":1.9,"pl":3.7,"ph":5.0,"pm":4.3,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":3.6,"o6h":4.9,"o6m":4.2,"r":42.0,"n3":false},{"o":"Cuphea Seed Oil","s":"Cuphea fruiticosa","sl":17.2,"sh":26.0,"sm":21.6,"ml":12.0,"mh":15.0,"mm":13.5,"pl":62.0,"ph":67.7,"pm":64.8,"o3l":0.0,"o3h":0.5,"o3m":0.2,"o6l":62.0,"o6h":67.2,"o6m":64.6,"r":323.0,"n3":false},{"o":"Cucurbita Pepo Seed Oil","s":"Cucurbita pepo","sl":85.3,"sh":100.3,"sm":92.8,"ml":3.0,"mh":3.0,"mm":3.0,"pl":5.0,"ph":5.0,"pm":5.0,"o3l":null,"o3h":null,"o3m":null,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":null,"n3":true},{"o":"Cucurbita Pepo Seed Oil","s":"Cucurbita pepo","sl":71.0,"sh":84.1,"sm":77.5,"ml":1.8,"mh":3.0,"mm":2.4,"pl":7.9,"ph":9.2,"pm":8.6,"o3l":0.2,"o3h":0.5,"o3m":0.3,"o6l":7.7,"o6h":8.7,"o6m":8.2,"r":27.33,"n3":false},{"o":"Cupu Assu Kernel Oil","s":"Theobroma grandiflora","sl":6.6,"sh":8.8,"sm":7.7,"ml":9.6,"mh":23.3,"mm":16.4,"pl":46.8,"ph":96.9,"pm":71.8,"o3l":12.4,"o3h":28.9,"o3m":20.6,"o6l":34.4,"o6h":68.0,"o6m":51.2,"r":2.49,"n3":false},{"o":"Date Palm Oil","s":"Phoenix dactylifera","sl":44.1,"sh":44.1,"sm":44.1,"ml":42.3,"mh":42.3,"mm":42.3,"pl":13.7,"ph":13.7,"pm":13.7,"o3l":null,"o3h":null,"o3m":null,"o6l":13.7,"o6h":13.7,"o6m":13.7,"r":null,"n3":true},{"o":"Daniellia Ogea Seed Oil","s":"Daniella ogea","sl":9.5,"sh":9.5,"sm":9.5,"ml":11.8,"mh":11.8,"mm":11.8,"pl":29.9,"ph":29.9,"pm":29.9,"o3l":0.7,"o3h":0.7,"o3m":0.7,"o6l":28.0,"o6h":28.0,"o6m":28.0,"r":40.0,"n3":false},{"o":"Daniellia Ogea Seed Oil","s":"Daniella ogea","sl":16.9,"sh":16.9,"sm":16.9,"ml":78.1,"mh":78.1,"mm":78.1,"pl":3.3,"ph":3.3,"pm":3.3,"o3l":0.6,"o3h":0.6,"o3m":0.6,"o6l":2.7,"o6h":2.7,"o6m":2.7,"r":4.5,"n3":false},{"o":"Delavaya Toxocarpa Seed Oil","s":"Delavaya toxocarpa","sl":32.5,"sh":40.2,"sm":36.3,"ml":13.1,"mh":13.1,"mm":13.1,"pl":91.9,"ph":95.6,"pm":93.8,"o3l":null,"o3h":null,"o3m":null,"o6l":91.9,"o6h":95.6,"o6m":93.8,"r":null,"n3":true},{"o":"Desert Date Oil","s":"Balanites aegyptiaca","sl":27.7,"sh":27.7,"sm":27.7,"ml":33.7,"mh":33.7,"mm":33.7,"pl":38.6,"ph":38.6,"pm":38.6,"o3l":null,"o3h":null,"o3m":null,"o6l":38.6,"o6h":38.6,"o6m":38.6,"r":null,"n3":true},{"o":"Delphinium Ajacis Oil","s":"Delphinium ajacis","sl":4.2,"sh":6.9,"sm":5.6,"ml":43.9,"mh":89.7,"mm":66.8,"pl":17.3,"ph":51.2,"pm":34.2,"o3l":3.1,"o3h":3.6,"o3m":3.3,"o6l":14.2,"o6h":47.6,"o6m":30.9,"r":9.36,"n3":false},{"o":"Dill Seed Oil","s":"Anethum graveolens","sl":10.1,"sh":11.2,"sm":10.6,"ml":86.1,"mh":90.5,"mm":88.3,"pl":5.8,"ph":8.8,"pm":7.3,"o3l":0.3,"o3h":0.4,"o3m":0.4,"o6l":5.5,"o6h":8.4,"o6m":7.0,"r":17.5,"n3":false},{"o":"Dhupa Butter","s":"Veteria indica","sl":47.5,"sh":65.0,"sm":56.2,"ml":38.0,"mh":50.0,"mm":44.0,"pl":0.0,"ph":2.0,"pm":1.0,"o3l":null,"o3h":null,"o3m":null,"o6l":0.0,"o6h":2.0,"o6m":1.0,"r":null,"n3":true},{"o":"Dimocarpus Longan Seed Oil","s":"Dimocarpus longan","sl":29.9,"sh":29.9,"sm":29.9,"ml":39.6,"mh":39.6,"mm":39.6,"pl":11.1,"ph":11.1,"pm":11.1,"o3l":2.6,"o3h":2.6,"o3m":2.6,"o6l":8.4,"o6h":8.4,"o6m":8.4,"r":3.23,"n3":false},{"o":"Seed Oil","s":"Diospyros mespiliformis","sl":16.7,"sh":16.7,"sm":16.7,"ml":8.6,"mh":8.6,"mm":8.6,"pl":13.8,"ph":13.8,"pm":13.8,"o3l":5.3,"o3h":5.3,"o3m":5.3,"o6l":8.0,"o6h":8.0,"o6m":8.0,"r":1.51,"n3":false},{"o":"Dimocarpus Longan Seed Oil","s":"Dimocarpus longan","sl":28.0,"sh":28.0,"sm":28.0,"ml":3.0,"mh":3.0,"mm":3.0,"pl":4.0,"ph":4.0,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":4.0,"o6h":4.0,"o6m":4.0,"r":null,"n3":true},{"o":"Domba Fat","s":"Calophyllum inophyllum","sl":21.1,"sh":42.8,"sm":32.0,"ml":36.3,"mh":54.8,"mm":45.6,"pl":27.2,"ph":67.6,"pm":47.4,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":27.0,"o6h":67.4,"o6m":47.2,"r":236.0,"n3":false},{"o":"Dogwood Oil","s":"Cornus sanguinea","sl":15.5,"sh":25.8,"sm":20.6,"ml":34.6,"mh":38.9,"mm":36.8,"pl":13.4,"ph":47.2,"pm":30.3,"o3l":null,"o3h":null,"o3m":null,"o6l":13.4,"o6h":47.2,"o6m":30.3,"r":null,"n3":true},{"o":"Dukudu Seed Oil","s":"Celastrus paniculatus","sl":27.9,"sh":44.0,"sm":36.0,"ml":15.0,"mh":15.0,"mm":15.0,"pl":28.3,"ph":58.5,"pm":43.4,"o3l":12.0,"o3h":19.5,"o3m":15.8,"o6l":16.3,"o6h":39.0,"o6m":27.6,"r":1.75,"n3":false},{"o":"Domba Fat","s":"Calophyllum inophyllum","sl":34.6,"sh":34.6,"sm":34.6,"ml":55.5,"mh":55.5,"mm":55.5,"pl":0.3,"ph":0.3,"pm":0.3,"o3l":null,"o3h":null,"o3m":null,"o6l":0.3,"o6h":0.3,"o6m":0.3,"r":null,"n3":true},{"o":"Egusi Seed Oil","s":"Colocynthis citrullus","sl":20.0,"sh":20.0,"sm":20.0,"ml":16.1,"mh":16.1,"mm":16.1,"pl":62.4,"ph":62.4,"pm":62.4,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":62.0,"o6h":62.0,"o6m":62.0,"r":155.0,"n3":false},{"o":"Eggplant Seed Oil","s":"Solanum melongena","sl":12.6,"sh":13.2,"sm":12.9,"ml":15.3,"mh":15.8,"mm":15.6,"pl":70.4,"ph":74.9,"pm":72.7,"o3l":1.5,"o3h":2.5,"o3m":2.0,"o6l":69.0,"o6h":72.4,"o6m":70.7,"r":35.35,"n3":false},{"o":"Eggplant Seed Oil","s":"Solanum melongena","sl":19.4,"sh":27.4,"sm":23.4,"ml":13.5,"mh":14.0,"mm":13.8,"pl":120.2,"ph":120.2,"pm":120.2,"o3l":6.1,"o3h":6.1,"o3m":6.1,"o6l":114.1,"o6h":114.1,"o6m":114.1,"r":18.7,"n3":false},{"o":"Elemi Oil","s":"Canarium commune","sl":11.0,"sh":11.0,"sm":11.0,"ml":5.1,"mh":5.1,"mm":5.1,"pl":5.0,"ph":5.0,"pm":5.0,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":4.0,"o6h":4.0,"o6m":4.0,"r":4.0,"n3":false},{"o":"Seed Oil","s":"Entandrophragma angolense","sl":21.0,"sh":28.9,"sm":24.9,"ml":44.1,"mh":58.5,"mm":51.3,"pl":14.1,"ph":15.2,"pm":14.6,"o3l":0.2,"o3h":0.3,"o3m":0.2,"o6l":11.1,"o6h":12.1,"o6m":11.6,"r":58.0,"n3":false},{"o":"Seed Oil","s":"Enterolobium cyclocarpium","sl":14.8,"sh":14.8,"sm":14.8,"ml":12.9,"mh":12.9,"mm":12.9,"pl":24.6,"ph":24.6,"pm":24.6,"o3l":5.5,"o3h":5.5,"o3m":5.5,"o6l":18.3,"o6h":18.3,"o6m":18.3,"r":3.33,"n3":false},{"o":"Seed Oil","s":"Entandrophragma angolense","sl":10.3,"sh":10.4,"sm":10.3,"ml":30.1,"mh":30.1,"mm":30.1,"pl":50.0,"ph":50.0,"pm":50.0,"o3l":30.2,"o3h":30.2,"o3m":30.2,"o6l":19.8,"o6h":19.8,"o6m":19.8,"r":0.66,"n3":false},{"o":"Seed Oil","s":"Enterolobium cyclocarpium","sl":19.7,"sh":19.7,"sm":19.7,"ml":40.1,"mh":40.1,"mm":40.1,"pl":37.2,"ph":37.2,"pm":37.2,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":37.0,"o6h":37.0,"o6m":37.0,"r":185.0,"n3":false},{"o":"Euphorbia Lagascae Seed Oil","s":"Euphorbia lagascae","sl":5.3,"sh":7.0,"sm":6.2,"ml":20.0,"mh":20.0,"mm":20.0,"pl":8.4,"ph":12.5,"pm":10.4,"o3l":0.2,"o3h":0.5,"o3m":0.3,"o6l":8.2,"o6h":12.0,"o6m":10.1,"r":33.67,"n3":false},{"o":"Esparto Wax","s":"Stipa tenacissima","sl":9.3,"sh":11.2,"sm":10.2,"ml":5.1,"mh":6.8,"mm":5.9,"pl":24.1,"ph":25.7,"pm":24.9,"o3l":0.1,"o3h":0.2,"o3m":0.2,"o6l":24.0,"o6h":25.3,"o6m":24.6,"r":123.0,"n3":false},{"o":"Evening Primrose Oil","s":"Oenothera biennis","sl":0.1,"sh":0.1,"sm":0.1,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Fennel Seed Oil","s":"","sl":4.6,"sh":9.5,"sm":7.0,"ml":63.7,"mh":83.6,"mm":73.7,"pl":10.5,"ph":15.0,"pm":12.8,"o3l":0.1,"o3h":0.6,"o3m":0.3,"o6l":10.4,"o6h":14.4,"o6m":12.4,"r":41.33,"n3":false},{"o":"Euphorbia Lagascae Seed Oil","s":"Euphorbia lagascae","sl":11.8,"sh":22.6,"sm":17.2,"ml":24.0,"mh":36.9,"mm":30.4,"pl":46.0,"ph":75.5,"pm":60.8,"o3l":14.0,"o3h":32.2,"o3m":23.1,"o6l":32.0,"o6h":43.3,"o6m":37.6,"r":1.63,"n3":false},{"o":"Finger Millet Oil","s":"Eleusine coracana","sl":22.0,"sh":27.3,"sm":24.7,"ml":48.0,"mh":48.0,"mm":48.0,"pl":27.3,"ph":33.1,"pm":30.2,"o3l":5.3,"o3h":8.4,"o3m":6.8,"o6l":22.0,"o6h":24.7,"o6m":23.4,"r":3.44,"n3":false},{"o":"Fig Seed Oil","s":"Ficus carica","sl":8.0,"sh":10.2,"sm":9.1,"ml":15.0,"mh":20.0,"mm":17.5,"pl":64.0,"ph":80.0,"pm":72.0,"o3l":34.0,"o3h":45.0,"o3m":39.5,"o6l":30.0,"o6h":35.0,"o6m":32.5,"r":0.82,"n3":false},{"o":"Fokienia Hodginsii Oil","s":"Fokienia hodginsii","sl":9.2,"sh":9.2,"sm":9.2,"ml":10.8,"mh":10.8,"mm":10.8,"pl":38.4,"ph":38.4,"pm":38.4,"o3l":3.6,"o3h":3.6,"o3m":3.6,"o6l":34.8,"o6h":34.8,"o6m":34.8,"r":9.67,"n3":false},{"o":"Fir Seed Oil","s":"Abies alba","sl":10.7,"sh":10.7,"sm":10.7,"ml":20.2,"mh":20.2,"mm":20.2,"pl":108.8,"ph":108.8,"pm":108.8,"o3l":42.6,"o3h":42.6,"o3m":42.6,"o6l":66.3,"o6h":66.3,"o6m":66.3,"r":1.56,"n3":false},{"o":"Foxtail Millet Oil","s":"Setaria italica","sl":60.2,"sh":60.2,"sm":60.2,"ml":36.0,"mh":36.0,"mm":36.0,"pl":3.8,"ph":3.8,"pm":3.8,"o3l":null,"o3h":null,"o3m":null,"o6l":3.8,"o6h":3.8,"o6m":3.8,"r":null,"n3":true},{"o":"Fucus Serratus Oil","s":"","sl":19.0,"sh":30.0,"sm":24.5,"ml":11.0,"mh":44.0,"mm":27.5,"pl":8.0,"ph":14.0,"pm":11.0,"o3l":null,"o3h":null,"o3m":null,"o6l":8.0,"o6h":14.0,"o6m":11.0,"r":null,"n3":true},{"o":"Fucus Serratus Oil","s":"","sl":16.0,"sh":34.0,"sm":25.0,"ml":13.0,"mh":15.0,"mm":14.0,"pl":36.0,"ph":66.0,"pm":51.0,"o3l":null,"o3h":null,"o3m":null,"o6l":36.0,"o6h":66.0,"o6m":51.0,"r":null,"n3":true},{"o":"Fucus Serratus Oil","s":"Garcinia morella","sl":43.0,"sh":56.4,"sm":49.7,"ml":43.0,"mh":50.0,"mm":46.5,"pl":0.9,"ph":6.0,"pm":3.5,"o3l":null,"o3h":null,"o3m":null,"o6l":0.9,"o6h":6.0,"o6m":3.5,"r":null,"n3":true},{"o":"Garlic Mustard Seed Oil","s":"Alliaria petiolata","sl":2.7,"sh":5.9,"sm":4.3,"ml":40.0,"mh":82.4,"mm":61.2,"pl":25.6,"ph":45.1,"pm":35.3,"o3l":4.4,"o3h":12.3,"o3m":8.4,"o6l":21.2,"o6h":32.8,"o6m":27.0,"r":3.21,"n3":false},{"o":"Fucus Serratus Oil","s":"Garcinia morella","sl":34.6,"sh":34.6,"sm":34.6,"ml":13.0,"mh":13.0,"mm":13.0,"pl":47.0,"ph":47.0,"pm":47.0,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":46.0,"o6h":46.0,"o6m":46.0,"r":46.0,"n3":false},{"o":"Giant Fennel Oil","s":"Ferula communis","sl":5.2,"sh":9.0,"sm":7.1,"ml":75.2,"mh":87.6,"mm":81.4,"pl":10.7,"ph":12.7,"pm":11.7,"o3l":0.2,"o3h":0.9,"o3m":0.6,"o6l":10.5,"o6h":11.8,"o6m":11.2,"r":18.67,"n3":false},{"o":"Garlic Oil","s":"Allium sativum","sl":37.0,"sh":37.0,"sm":37.0,"ml":19.8,"mh":19.8,"mm":19.8,"pl":42.8,"ph":42.8,"pm":42.8,"o3l":null,"o3h":null,"o3m":null,"o6l":42.8,"o6h":42.8,"o6m":42.8,"r":null,"n3":true},{"o":"Gnetum Oil","s":"Gnetum spp.","sl":14.9,"sh":75.0,"sm":44.9,"ml":33.7,"mh":47.8,"mm":40.7,"pl":7.0,"ph":21.7,"pm":14.3,"o3l":3.7,"o3h":6.7,"o3m":5.2,"o6l":3.3,"o6h":15.0,"o6m":9.2,"r":1.77,"n3":false},{"o":"Glyricidia Sepium Seed Oil","s":"Glyricidia sepium","sl":34.5,"sh":34.5,"sm":34.5,"ml":25.1,"mh":25.1,"mm":25.1,"pl":32.2,"ph":32.2,"pm":32.2,"o3l":1.4,"o3h":1.4,"o3m":1.4,"o6l":28.8,"o6h":28.8,"o6m":28.8,"r":20.57,"n3":false},{"o":"Gomphera Globosa Seed Oil","s":"Gomphera globosa","sl":31.4,"sh":31.4,"sm":31.4,"ml":46.0,"mh":46.0,"mm":46.0,"pl":24.0,"ph":24.0,"pm":24.0,"o3l":null,"o3h":null,"o3m":null,"o6l":24.0,"o6h":24.0,"o6m":24.0,"r":null,"n3":true},{"o":"Gnetum Oil","s":"Gnetum spp.","sl":8.0,"sh":13.0,"sm":10.5,"ml":15.0,"mh":20.0,"mm":17.5,"pl":72.0,"ph":78.0,"pm":75.0,"o3l":19.0,"o3h":20.0,"o3m":19.5,"o6l":49.0,"o6h":53.0,"o6m":51.0,"r":2.62,"n3":false},{"o":"Grape Seed Oil","s":"Vitis vinifera","sl":4.0,"sh":18.6,"sm":11.3,"ml":12.0,"mh":29.2,"mm":20.6,"pl":40.0,"ph":78.0,"pm":59.0,"o3l":null,"o3h":null,"o3m":null,"o6l":40.0,"o6h":78.0,"o6m":59.0,"r":null,"n3":true},{"o":"Grapefruit Seed Oil","s":"","sl":22.0,"sh":40.5,"sm":31.2,"ml":20.0,"mh":29.0,"mm":24.5,"pl":41.0,"ph":57.0,"pm":49.0,"o3l":5.0,"o3h":6.0,"o3m":5.5,"o6l":36.0,"o6h":51.0,"o6m":43.5,"r":7.91,"n3":false},{"o":"Green Algae Oil","s":"Ulva fenestrata","sl":30.9,"sh":30.9,"sm":30.9,"ml":12.8,"mh":12.8,"mm":12.8,"pl":34.9,"ph":34.9,"pm":34.9,"o3l":23.3,"o3h":23.3,"o3m":23.3,"o6l":11.6,"o6h":11.6,"o6m":11.6,"r":0.5,"n3":false},{"o":"Grapefruit Seed Oil","s":"","sl":35.6,"sh":35.6,"sm":35.6,"ml":5.4,"mh":5.4,"mm":5.4,"pl":58.9,"ph":58.9,"pm":58.9,"o3l":21.8,"o3h":21.8,"o3m":21.8,"o6l":37.1,"o6h":37.1,"o6m":37.1,"r":1.7,"n3":false},{"o":"Green Gram Oil","s":"Vigna radiata","sl":23.7,"sh":23.7,"sm":23.7,"ml":29.0,"mh":29.0,"mm":29.0,"pl":47.2,"ph":47.2,"pm":47.2,"o3l":null,"o3h":null,"o3m":null,"o6l":47.2,"o6h":47.2,"o6m":47.2,"r":null,"n3":true},{"o":"Guava Seed Oil","s":"Psidium guajava","sl":11.8,"sh":11.8,"sm":11.8,"ml":10.8,"mh":10.8,"mm":10.8,"pl":76.5,"ph":76.5,"pm":76.5,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":76.4,"o6h":76.4,"o6m":76.4,"r":764.0,"n3":false},{"o":"Guar Bean Oil","s":"Cyamopsis tetragonoloba","sl":28.3,"sh":45.0,"sm":36.6,"ml":28.0,"mh":28.5,"mm":28.2,"pl":7.9,"ph":68.6,"pm":38.2,"o3l":0.3,"o3h":7.6,"o3m":3.9,"o6l":7.6,"o6h":61.0,"o6m":34.3,"r":8.79,"n3":false},{"o":"Hannoa Undulata Seed Oil","s":"Gevuina avellana","sl":4.0,"sh":9.5,"sm":6.8,"ml":83.6,"mh":88.3,"mm":85.9,"pl":5.6,"ph":12.1,"pm":8.8,"o3l":0.0,"o3h":0.1,"o3m":0.1,"o6l":5.6,"o6h":12.0,"o6m":8.8,"r":88.0,"n3":false},{"o":"Guar Bean Oil","s":"Cyamopsis tetragonoloba","sl":5.8,"sh":10.0,"sm":7.9,"ml":72.1,"mh":84.6,"mm":78.3,"pl":5.7,"ph":22.4,"pm":14.0,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":5.7,"o6h":22.2,"o6m":13.9,"r":139.0,"n3":false},{"o":"Guar Bean Oil","s":"Cyamopsis tetragonoloba","sl":5.1,"sh":5.1,"sm":5.1,"ml":91.9,"mh":91.9,"mm":91.9,"pl":3.0,"ph":3.0,"pm":3.0,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":3.0,"o6m":3.0,"r":null,"n3":true},{"o":"Hempseed Oil","s":"Cannabis sativa","sl":9.0,"sh":17.2,"sm":13.1,"ml":11.0,"mh":16.0,"mm":13.5,"pl":59.0,"ph":95.0,"pm":77.0,"o3l":14.0,"o3h":30.0,"o3m":22.0,"o6l":45.0,"o6h":65.0,"o6m":55.0,"r":2.5,"n3":false},{"o":"Hempseed Oil","s":"Cannabis sativa","sl":17.5,"sh":40.0,"sm":28.8,"ml":30.8,"mh":46.9,"mm":38.9,"pl":24.1,"ph":46.6,"pm":35.4,"o3l":0.7,"o3h":0.7,"o3m":0.7,"o6l":23.4,"o6h":45.9,"o6m":34.6,"r":49.43,"n3":false},{"o":"Seed Oil","s":"Heteranthus epilobiifolia","sl":93.3,"sh":93.3,"sm":93.3,"ml":1.0,"mh":1.0,"mm":1.0,"pl":5.1,"ph":5.1,"pm":5.1,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":50.0,"n3":false},{"o":"Seed Oil","s":"Heteranthus epilobiifolia","sl":21.4,"sh":21.4,"sm":21.4,"ml":11.3,"mh":11.3,"mm":11.3,"pl":124.7,"ph":124.7,"pm":124.7,"o3l":0.5,"o3h":0.5,"o3m":0.5,"o6l":124.2,"o6h":124.2,"o6m":124.2,"r":248.4,"n3":false},{"o":"Hickory Nut Oil","s":"Caryaovata ovata","sl":11.2,"sh":11.2,"sm":11.2,"ml":52.5,"mh":52.5,"mm":52.5,"pl":35.0,"ph":36.0,"pm":35.5,"o3l":1.0,"o3h":2.0,"o3m":1.5,"o6l":34.0,"o6h":34.0,"o6m":34.0,"r":22.67,"n3":false},{"o":"Hibiscus Sabdariffa Oil","s":"Hibiscus sabdariffa","sl":17.8,"sh":28.3,"sm":23.0,"ml":28.9,"mh":41.3,"mm":35.1,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Hollyhock Oil","s":"Althea rosea","sl":31.2,"sh":31.2,"sm":31.2,"ml":18.6,"mh":18.6,"mm":18.6,"pl":48.7,"ph":48.7,"pm":48.7,"o3l":null,"o3h":null,"o3m":null,"o6l":48.7,"o6h":48.7,"o6m":48.7,"r":null,"n3":true},{"o":"Horse Chestnut Oil","s":"Aesculus hippocastanum","sl":5.0,"sh":10.0,"sm":7.5,"ml":67.0,"mh":72.0,"mm":69.5,"pl":21.0,"ph":25.0,"pm":23.0,"o3l":0.0,"o3h":2.0,"o3m":1.0,"o6l":21.0,"o6h":23.0,"o6m":22.0,"r":22.0,"n3":false},{"o":"Honey/Thorny Locust Oil","s":"Gleditsia triacanthos","sl":15.0,"sh":15.0,"sm":15.0,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Honey/Thorny Locust Oil","s":"Gleditsia triacanthos","sl":31.1,"sh":56.9,"sm":44.0,"ml":15.8,"mh":26.8,"mm":21.3,"pl":43.3,"ph":68.1,"pm":55.7,"o3l":29.5,"o3h":29.5,"o3m":29.5,"o6l":13.0,"o6h":37.8,"o6m":25.4,"r":0.86,"n3":false},{"o":"Horsegram Oil","s":"Dolichos biflorus","sl":30.5,"sh":53.1,"sm":41.8,"ml":34.0,"mh":34.2,"mm":34.1,"pl":8.2,"ph":15.6,"pm":11.9,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":8.0,"o6h":15.4,"o6m":11.7,"r":58.5,"n3":false},{"o":"Indian Almond Oil","s":"Terminalia catappa","sl":32.5,"sh":44.9,"sm":38.7,"ml":27.5,"mh":42.9,"mm":35.2,"pl":19.1,"ph":35.6,"pm":27.3,"o3l":0.0,"o3h":0.8,"o3m":0.4,"o6l":19.1,"o6h":34.8,"o6m":26.9,"r":67.25,"n3":false},{"o":"Horsegram Oil","s":"Dolichos biflorus","sl":31.1,"sh":31.1,"sm":31.1,"ml":26.8,"mh":26.8,"mm":26.8,"pl":38.7,"ph":38.7,"pm":38.7,"o3l":null,"o3h":null,"o3m":null,"o6l":38.7,"o6h":38.7,"o6m":38.7,"r":null,"n3":true},{"o":"Ipomoea Aquatica Oil","s":"Ipomoea aquatica","sl":35.6,"sh":35.6,"sm":35.6,"ml":32.1,"mh":32.1,"mm":32.1,"pl":29.4,"ph":29.4,"pm":29.4,"o3l":1.1,"o3h":1.1,"o3m":1.1,"o6l":27.7,"o6h":27.7,"o6m":27.7,"r":25.18,"n3":false},{"o":"Ipomoea Reptans Oil","s":"Ipomoea reptans","sl":6.9,"sh":6.9,"sm":6.9,"ml":62.1,"mh":62.1,"mm":62.1,"pl":16.2,"ph":16.2,"pm":16.2,"o3l":7.1,"o3h":7.1,"o3m":7.1,"o6l":9.1,"o6h":9.1,"o6m":9.1,"r":1.28,"n3":false},{"o":"Irvingia Gabonensis Kernel Fat","s":"Irvingia gabonensis","sl":70.4,"sh":124.0,"sm":97.2,"ml":0.6,"mh":2.0,"mm":1.3,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Ironwood/Nahar Fat","s":"Mesua ferrea","sl":18.0,"sh":35.3,"sm":26.6,"ml":55.0,"mh":66.3,"mm":60.6,"pl":6.5,"ph":20.0,"pm":13.2,"o3l":null,"o3h":null,"o3m":null,"o6l":6.5,"o6h":20.0,"o6m":13.2,"r":null,"n3":true},{"o":"Ironwood/Nahar Fat","s":"Mesua ferrea","sl":6.0,"sh":6.0,"sm":6.0,"ml":14.0,"mh":14.0,"mm":14.0,"pl":5.0,"ph":5.0,"pm":5.0,"o3l":null,"o3h":null,"o3m":null,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":null,"n3":true},{"o":"Ivy Seed Oil","s":"Hedera helix","sl":3.0,"sh":6.7,"sm":4.8,"ml":64.8,"mh":105.5,"mm":85.2,"pl":8.0,"ph":13.2,"pm":10.6,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":8.0,"o6h":13.0,"o6m":10.5,"r":105.0,"n3":false},{"o":"Isotoma Longiflora Seed Oil","s":"Isotoma longiflora","sl":36.9,"sh":37.3,"sm":37.1,"ml":35.0,"mh":35.0,"mm":35.0,"pl":27.8,"ph":28.3,"pm":28.1,"o3l":2.8,"o3h":3.0,"o3m":2.9,"o6l":25.0,"o6h":25.3,"o6m":25.1,"r":8.66,"n3":false},{"o":"Isotoma Longiflora Seed Oil","s":"Isotoma longiflora","sl":95.6,"sh":96.0,"sm":95.8,"ml":3.0,"mh":3.0,"mm":3.0,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Ivy Seed Oil","s":"Hedera helix","sl":81.0,"sh":90.5,"sm":85.8,"ml":12.0,"mh":13.6,"mm":12.8,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Jack Bean Oil","s":"Canavalia ensiformis","sl":9.0,"sh":87.1,"sm":48.1,"ml":19.1,"mh":31.4,"mm":25.2,"pl":23.7,"ph":37.5,"pm":30.6,"o3l":16.1,"o3h":16.1,"o3m":16.1,"o6l":7.4,"o6h":21.2,"o6m":14.3,"r":0.89,"n3":false},{"o":"Jack Bean Oil","s":"Canavalia ensiformis","sl":7.5,"sh":40.9,"sm":24.2,"ml":34.2,"mh":65.7,"mm":50.0,"pl":18.2,"ph":59.7,"pm":39.0,"o3l":0.2,"o3h":0.7,"o3m":0.4,"o6l":18.0,"o6h":59.0,"o6m":38.5,"r":96.25,"n3":false},{"o":"Ivy Seed Oil","s":"Hedera helix","sl":43.9,"sh":63.3,"sm":53.6,"ml":38.0,"mh":50.0,"mm":44.0,"pl":2.0,"ph":3.3,"pm":2.6,"o3l":0.0,"o3h":0.3,"o3m":0.1,"o6l":2.0,"o6h":3.0,"o6m":2.5,"r":25.0,"n3":false},{"o":"Jojoba Oil","s":"Simmondsia chinensis","sl":0.8,"sh":4.9,"sm":2.9,"ml":85.9,"mh":105.1,"mm":95.5,"pl":0.0,"ph":0.1,"pm":0.1,"o3l":null,"o3h":null,"o3m":null,"o6l":0.0,"o6h":0.1,"o6m":0.1,"r":null,"n3":true},{"o":"Java Olive Oil","s":"Sterculia foetida","sl":15.2,"sh":32.5,"sm":23.9,"ml":54.0,"mh":54.2,"mm":54.1,"pl":10.4,"ph":15.3,"pm":12.8,"o3l":null,"o3h":null,"o3m":null,"o6l":10.4,"o6h":15.3,"o6m":12.8,"r":null,"n3":true},{"o":"Judas Tree Oil","s":"Cercis siliquastrum","sl":10.6,"sh":10.6,"sm":10.6,"ml":27.9,"mh":27.9,"mm":27.9,"pl":61.5,"ph":61.5,"pm":61.5,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":61.1,"o6h":61.1,"o6m":61.1,"r":152.75,"n3":false},{"o":"Jojoba Oil","s":"Simmondsia chinensis","sl":23.3,"sh":91.0,"sm":57.1,"ml":5.9,"mh":20.4,"mm":13.1,"pl":12.9,"ph":75.3,"pm":44.1,"o3l":0.0,"o3h":7.4,"o3m":3.7,"o6l":12.9,"o6h":67.9,"o6m":40.4,"r":10.92,"n3":false},{"o":"Kaiphal Oil","s":"Myristica malabarica","sl":54.4,"sh":54.9,"sm":54.7,"ml":44.0,"mh":44.0,"mm":44.0,"pl":2.0,"ph":2.0,"pm":2.0,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":2.0,"o6m":2.0,"r":null,"n3":true},{"o":"Jute Seed Oil","s":"Corchorus spp.","sl":44.0,"sh":59.0,"sm":51.5,"ml":48.2,"mh":51.2,"mm":49.7,"pl":0.0,"ph":3.4,"pm":1.7,"o3l":0.0,"o3h":0.6,"o3m":0.3,"o6l":0.0,"o6h":2.8,"o6m":1.4,"r":4.67,"n3":false},{"o":"Kapok Seed Oil","s":"","sl":10.0,"sh":28.5,"sm":19.2,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Kapok Seed Oil","s":"","sl":25.9,"sh":25.9,"sm":25.9,"ml":27.0,"mh":27.0,"mm":27.0,"pl":46.0,"ph":46.0,"pm":46.0,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":45.0,"o6h":45.0,"o6m":45.0,"r":45.0,"n3":false},{"o":"Karanja (Pongram) Oil","s":"Pongamia glabra","sl":7.1,"sh":34.4,"sm":20.8,"ml":44.5,"mh":71.3,"mm":57.9,"pl":25.7,"ph":47.6,"pm":36.6,"o3l":5.0,"o3h":7.7,"o3m":6.3,"o6l":20.7,"o6h":39.9,"o6m":30.3,"r":4.81,"n3":false},{"o":"Katio Fat","s":"Madhuca mottleyana","sl":28.5,"sh":29.0,"sm":28.8,"ml":69.0,"mh":69.0,"mm":69.0,"pl":5.0,"ph":5.0,"pm":5.0,"o3l":null,"o3h":null,"o3m":null,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":null,"n3":true},{"o":"Kiwi Seed Oil","s":"Actinidia chinensis","sl":8.3,"sh":8.3,"sm":8.3,"ml":13.2,"mh":13.2,"mm":13.2,"pl":78.7,"ph":78.7,"pm":78.7,"o3l":62.9,"o3h":62.9,"o3m":62.9,"o6l":15.8,"o6h":15.8,"o6m":15.8,"r":0.25,"n3":false},{"o":"Khakan (Pelu) Fat","s":"","sl":50.4,"sh":66.4,"sm":58.4,"ml":39.0,"mh":49.0,"mm":44.0,"pl":1.0,"ph":2.0,"pm":1.5,"o3l":null,"o3h":null,"o3m":null,"o6l":1.0,"o6h":2.0,"o6m":1.5,"r":null,"n3":true},{"o":"Kombo Butter","s":"Pycnanthus kombo","sl":70.7,"sh":72.0,"sm":71.3,"ml":53.6,"mh":53.6,"mm":53.6,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Korean Pine Seed Oil","s":"Pinus koraiensis","sl":7.2,"sh":8.1,"sm":7.7,"ml":27.1,"mh":31.3,"mm":29.2,"pl":57.6,"ph":65.2,"pm":61.4,"o3l":0.1,"o3h":0.5,"o3m":0.3,"o6l":57.5,"o6h":64.7,"o6m":61.1,"r":203.67,"n3":false},{"o":"Kombo Butter","s":"Pycnanthus kombo","sl":29.2,"sh":48.5,"sm":38.9,"ml":57.0,"mh":73.8,"mm":65.4,"pl":2.0,"ph":6.1,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":6.1,"o6m":4.0,"r":null,"n3":true},{"o":"Korean Pine Seed Oil","s":"Pinus koraiensis","sl":6.3,"sh":11.5,"sm":8.9,"ml":7.0,"mh":14.5,"mm":10.8,"pl":56.4,"ph":109.0,"pm":82.7,"o3l":47.0,"o3h":71.0,"o3m":59.0,"o6l":9.4,"o6h":38.0,"o6m":23.7,"r":0.4,"n3":false},{"o":"Larix Sibirica Seed Oil","s":"Larix sibirica","sl":4.2,"sh":5.2,"sm":4.7,"ml":17.6,"mh":17.6,"mm":17.6,"pl":74.3,"ph":74.3,"pm":74.3,"o3l":0.3,"o3h":0.3,"o3m":0.3,"o6l":74.0,"o6h":74.0,"o6m":74.0,"r":246.67,"n3":false},{"o":"Laurel Berry (Bay Berry) Oil","s":"Laurus nobilis","sl":17.2,"sh":61.2,"sm":39.2,"ml":33.0,"mh":43.0,"mm":38.0,"pl":11.0,"ph":34.0,"pm":22.5,"o3l":0.0,"o3h":2.0,"o3m":1.0,"o6l":11.0,"o6h":32.0,"o6m":21.5,"r":21.5,"n3":false},{"o":"Larix Sibirica Seed Oil","s":"Larix sibirica","sl":18.0,"sh":18.0,"sm":18.0,"ml":7.8,"mh":7.9,"mm":7.8,"pl":136.5,"ph":136.5,"pm":136.5,"o3l":0.9,"o3h":0.9,"o3m":0.9,"o6l":135.6,"o6h":135.6,"o6m":135.6,"r":150.67,"n3":false},{"o":"Lemna Minor Oil","s":"Lemna minor","sl":0.8,"sh":0.9,"sm":0.9,"ml":77.6,"mh":77.6,"mm":77.6,"pl":6.8,"ph":6.8,"pm":6.8,"o3l":3.2,"o3h":3.2,"o3m":3.2,"o6l":3.6,"o6h":3.6,"o6m":3.6,"r":1.12,"n3":false},{"o":"Lentil Seed Oil","s":"Lens esculentus","sl":22.6,"sh":22.6,"sm":22.6,"ml":20.2,"mh":20.2,"mm":20.2,"pl":57.0,"ph":57.0,"pm":57.0,"o3l":10.6,"o3h":10.6,"o3m":10.6,"o6l":46.4,"o6h":46.4,"o6m":46.4,"r":4.38,"n3":false},{"o":"Lemon Seed Oil","s":"Citrus spp.","sl":50.3,"sh":50.3,"sm":50.3,"ml":39.0,"mh":39.0,"mm":39.0,"pl":5.0,"ph":5.0,"pm":5.0,"o3l":null,"o3h":null,"o3m":null,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":null,"n3":true},{"o":"Lemon Seed Oil","s":"Citrus spp.","sl":2.9,"sh":4.5,"sm":3.7,"ml":13.8,"mh":21.0,"mm":17.4,"pl":23.0,"ph":30.9,"pm":26.9,"o3l":11.0,"o3h":14.0,"o3m":12.5,"o6l":12.0,"o6h":16.9,"o6m":14.4,"r":1.15,"n3":false},{"o":"Lesquerella Recurvata Seed Oil","s":"Lesquerella recurvata","sl":3.0,"sh":3.0,"sm":3.0,"ml":12.0,"mh":14.0,"mm":13.0,"pl":16.0,"ph":21.0,"pm":18.5,"o3l":3.0,"o3h":5.0,"o3m":4.0,"o6l":13.0,"o6h":16.0,"o6m":14.5,"r":3.62,"n3":false},{"o":"Lesquerella Perforata Seed Oil","s":"Lesquerella perforata","sl":8.6,"sh":10.0,"sm":9.3,"ml":18.0,"mh":21.0,"mm":19.5,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Lesquerella Perforata Seed Oil","s":"Lesquerella perforata","sl":32.0,"sh":32.0,"sm":32.0,"ml":21.0,"mh":21.0,"mm":21.0,"pl":47.0,"ph":47.0,"pm":47.0,"o3l":12.0,"o3h":12.0,"o3m":12.0,"o6l":35.0,"o6h":35.0,"o6m":35.0,"r":2.92,"n3":false},{"o":"Lime Seed Oil","s":"Citrus aurantifolia","sl":35.0,"sh":35.0,"sm":35.0,"ml":6.0,"mh":6.0,"mm":6.0,"pl":3.0,"ph":3.0,"pm":3.0,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":3.0,"o6m":3.0,"r":null,"n3":true},{"o":"Lingonberry Seed Oil","s":"","sl":null,"sh":null,"sm":null,"ml":17.8,"mh":17.8,"mm":17.8,"pl":77.8,"ph":77.8,"pm":77.8,"o3l":26.3,"o3h":26.3,"o3m":26.3,"o6l":51.5,"o6h":51.5,"o6m":51.5,"r":1.96,"n3":false},{"o":"Lindera Umbellata Seed Oil","s":"Lindera umbellata","sl":6.0,"sh":25.4,"sm":15.7,"ml":17.7,"mh":20.4,"mm":19.1,"pl":57.7,"ph":106.9,"pm":82.3,"o3l":35.0,"o3h":66.0,"o3m":50.5,"o6l":22.7,"o6h":40.9,"o6m":31.8,"r":0.63,"n3":false},{"o":"Lingonberry Seed Oil","s":"Linum usitatissimum","sl":10.0,"sh":10.0,"sm":10.0,"ml":16.0,"mh":16.0,"mm":16.0,"pl":74.0,"ph":74.0,"pm":74.0,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":72.0,"o6h":72.0,"o6m":72.0,"r":36.0,"n3":false},{"o":"Litchi Chinensis Seed Oil","s":"Litchi chinensis","sl":15.5,"sh":23.1,"sm":19.3,"ml":0.8,"mh":0.8,"mm":0.8,"pl":21.0,"ph":22.0,"pm":21.5,"o3l":4.0,"o3h":5.0,"o3m":4.5,"o6l":17.0,"o6h":17.0,"o6m":17.0,"r":3.78,"n3":false},{"o":"Longan Seed Oil","s":"Euphoria longana","sl":19.5,"sh":22.5,"sm":21.0,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Luffa Cylindrica Seed Oil","s":"Luffa cylindrica","sl":21.9,"sh":33.7,"sm":27.8,"ml":14.8,"mh":33.9,"mm":24.3,"pl":43.3,"ph":57.3,"pm":50.3,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":43.0,"o6h":57.0,"o6m":50.0,"r":250.0,"n3":false},{"o":"Seed Oil","s":"Louchocarpus sericens","sl":18.4,"sh":18.4,"sm":18.4,"ml":22.2,"mh":22.2,"mm":22.2,"pl":35.3,"ph":35.3,"pm":35.3,"o3l":26.5,"o3h":26.5,"o3m":26.5,"o6l":6.8,"o6h":6.8,"o6m":6.8,"r":0.26,"n3":false},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus albus","sl":13.9,"sh":18.5,"sm":16.2,"ml":52.0,"mh":61.4,"mm":56.7,"pl":37.0,"ph":70.0,"pm":53.5,"o3l":1.0,"o3h":8.0,"o3m":4.5,"o6l":36.0,"o6h":62.0,"o6m":49.0,"r":10.89,"n3":false},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus angustifolius","sl":15.8,"sh":20.9,"sm":18.4,"ml":32.5,"mh":32.5,"mm":32.5,"pl":46.1,"ph":53.4,"pm":49.8,"o3l":5.0,"o3h":5.4,"o3m":5.2,"o6l":41.1,"o6h":48.0,"o6m":44.5,"r":8.56,"n3":false},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus albus","sl":12.4,"sh":17.6,"sm":15.0,"ml":26.3,"mh":41.3,"mm":33.8,"pl":98.3,"ph":110.1,"pm":104.2,"o3l":1.0,"o3h":8.8,"o3m":4.9,"o6l":97.3,"o6h":101.3,"o6m":99.3,"r":20.27,"n3":false},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus termis","sl":17.6,"sh":18.0,"sm":17.8,"ml":50.5,"mh":50.5,"mm":50.5,"pl":29.8,"ph":29.8,"pm":29.8,"o3l":10.5,"o3h":10.5,"o3m":10.5,"o6l":19.3,"o6h":19.3,"o6m":19.3,"r":1.84,"n3":false},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus mutabilis","sl":17.9,"sh":17.9,"sm":17.9,"ml":49.6,"mh":50.0,"mm":49.8,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus mutabilis","sl":40.9,"sh":62.1,"sm":51.5,"ml":39.0,"mh":51.0,"mm":45.0,"pl":3.0,"ph":5.0,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":5.0,"o6m":4.0,"r":null,"n3":true},{"o":"Macadamia Nut Oil","s":"Macadamia integrifolia","sl":13.8,"sh":22.3,"sm":18.1,"ml":75.8,"mh":91.3,"mm":83.5,"pl":2.0,"ph":3.0,"pm":2.5,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":3.0,"o6m":2.5,"r":null,"n3":true},{"o":"Lupin (Lupine) Seed Oil","s":"Lupinus mutabilis","sl":11.0,"sh":17.0,"sm":14.0,"ml":10.0,"mh":25.4,"mm":17.7,"pl":65.0,"ph":73.5,"pm":69.2,"o3l":0.0,"o3h":0.1,"o3m":0.1,"o6l":65.0,"o6h":73.4,"o6m":69.2,"r":692.0,"n3":false},{"o":"Madras Thorn Seed Oil","s":"Pithecellobium dulce","sl":19.2,"sh":19.2,"sm":19.2,"ml":50.1,"mh":50.1,"mm":50.1,"pl":3.8,"ph":3.8,"pm":3.8,"o3l":null,"o3h":null,"o3m":null,"o6l":3.8,"o6h":3.8,"o6m":3.8,"r":null,"n3":true},{"o":"Mahua Fat","s":"Madhuca latifolia","sl":35.3,"sh":48.3,"sm":41.8,"ml":39.0,"mh":39.2,"mm":39.1,"pl":26.4,"ph":32.4,"pm":29.4,"o3l":null,"o3h":null,"o3m":null,"o6l":26.4,"o6h":32.4,"o6m":29.4,"r":null,"n3":true},{"o":"Madras Thorn Seed Oil","s":"Pithecellobium dulce","sl":34.0,"sh":65.4,"sm":49.7,"ml":32.0,"mh":38.0,"mm":35.0,"pl":23.9,"ph":32.7,"pm":28.3,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":22.9,"o6h":31.7,"o6m":27.3,"r":27.3,"n3":false},{"o":"Mammy Apple Seed Oil","s":"Calocarpum mammosum","sl":21.4,"sh":40.3,"sm":30.8,"ml":38.0,"mh":54.0,"mm":46.0,"pl":12.9,"ph":24.0,"pm":18.4,"o3l":null,"o3h":null,"o3m":null,"o6l":12.9,"o6h":24.0,"o6m":18.4,"r":null,"n3":true},{"o":"Mahua Oil","s":"Madhuca indica","sl":24.3,"sh":47.0,"sm":35.6,"ml":40.0,"mh":70.0,"mm":55.0,"pl":5.0,"ph":19.0,"pm":12.0,"o3l":4.6,"o3h":9.0,"o3m":6.8,"o6l":0.4,"o6h":10.0,"o6m":5.2,"r":0.76,"n3":false},{"o":"Mango Seed Oil","s":"Mangifera indica","sl":29.3,"sh":76.2,"sm":52.8,"ml":0.1,"mh":0.2,"mm":0.1,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Mango Seed Oil","s":"Mangifera indica","sl":5.5,"sh":5.5,"sm":5.5,"ml":4.0,"mh":4.0,"mm":4.0,"pl":30.6,"ph":30.6,"pm":30.6,"o3l":0.6,"o3h":0.6,"o3m":0.6,"o6l":30.0,"o6h":30.0,"o6m":30.0,"r":50.0,"n3":false},{"o":"Mango Seed Oil","s":"Mangifera indica","sl":29.5,"sh":30.5,"sm":30.0,"ml":27.9,"mh":27.9,"mm":27.9,"pl":56.6,"ph":56.6,"pm":56.6,"o3l":46.3,"o3h":46.3,"o3m":46.3,"o6l":3.3,"o6h":3.3,"o6m":3.3,"r":0.07,"n3":false},{"o":"Marigold Seed Oil","s":"Calendula officinalis","sl":0.0,"sh":1.3,"sm":0.7,"ml":72.0,"mh":80.2,"mm":76.1,"pl":18.0,"ph":18.8,"pm":18.4,"o3l":0.0,"o3h":0.3,"o3m":0.1,"o6l":0.0,"o6h":0.5,"o6m":0.2,"r":2.0,"n3":false},{"o":"Mango Seed Oil","s":"Mangifera indica","sl":1.1,"sh":1.9,"sm":1.5,"ml":79.2,"mh":100.3,"mm":89.8,"pl":7.2,"ph":16.6,"pm":11.9,"o3l":0.0,"o3h":0.6,"o3m":0.3,"o6l":0.2,"o6h":1.0,"o6m":0.6,"r":2.0,"n3":false},{"o":"Melon Loco Oil","s":"Apodanthera undulata","sl":17.0,"sh":17.0,"sm":17.0,"ml":11.0,"mh":11.0,"mm":11.0,"pl":42.0,"ph":42.1,"pm":42.0,"o3l":0.0,"o3h":0.1,"o3m":0.1,"o6l":42.0,"o6h":42.0,"o6m":42.0,"r":420.0,"n3":false},{"o":"Mediterranean Seagrass Oil","s":"Posidonia oceanica","sl":6.2,"sh":6.2,"sm":6.2,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Mediterranean Seagrass Oil","s":"Posidonia oceanica","sl":19.9,"sh":21.5,"sm":20.7,"ml":18.8,"mh":18.8,"mm":18.8,"pl":120.9,"ph":120.9,"pm":120.9,"o3l":null,"o3h":null,"o3m":null,"o6l":120.9,"o6h":120.9,"o6m":120.9,"r":null,"n3":true},{"o":"Thorn) Seed Oil","s":"Parkinsonia aculeata","sl":7.9,"sh":7.9,"sm":7.9,"ml":25.0,"mh":25.0,"mm":25.0,"pl":54.0,"ph":74.2,"pm":64.1,"o3l":1.0,"o3h":8.1,"o3m":4.5,"o6l":53.0,"o6h":66.1,"o6m":59.5,"r":13.22,"n3":false},{"o":"Mediterranean Seagrass Oil","s":"Posidonia oceanica","sl":21.3,"sh":23.3,"sm":22.3,"ml":26.5,"mh":27.1,"mm":26.8,"pl":44.8,"ph":47.8,"pm":46.3,"o3l":null,"o3h":null,"o3m":null,"o6l":44.8,"o6h":47.8,"o6m":46.3,"r":null,"n3":true},{"o":"Mediterranean Seagrass Oil","s":"Posidonia oceanica","sl":20.0,"sh":20.0,"sm":20.0,"ml":19.9,"mh":19.9,"mm":19.9,"pl":32.5,"ph":32.5,"pm":32.5,"o3l":23.1,"o3h":23.1,"o3m":23.1,"o6l":7.7,"o6h":7.7,"o6m":7.7,"r":0.33,"n3":false},{"o":"Seed Oil","s":"Momordica cochinchinensis","sl":20.5,"sh":24.4,"sm":22.5,"ml":8.3,"mh":14.8,"mm":11.6,"pl":66.8,"ph":69.3,"pm":68.0,"o3l":58.9,"o3h":58.9,"o3m":58.9,"o6l":7.9,"o6h":10.5,"o6m":9.2,"r":0.16,"n3":false},{"o":"Mock Orange Oil","s":"Cucurbita palmata","sl":6.0,"sh":17.0,"sm":11.5,"ml":34.0,"mh":34.0,"mm":34.0,"pl":79.0,"ph":79.0,"pm":79.0,"o3l":null,"o3h":null,"o3m":null,"o6l":79.0,"o6h":79.0,"o6m":79.0,"r":null,"n3":true},{"o":"Monkey Pod Seed Oil","s":"Samanea saman","sl":5.0,"sh":6.0,"sm":5.5,"ml":66.0,"mh":67.0,"mm":66.5,"pl":26.0,"ph":26.0,"pm":26.0,"o3l":6.0,"o3h":6.0,"o3m":6.0,"o6l":20.0,"o6h":20.0,"o6m":20.0,"r":3.33,"n3":false},{"o":"Seed Oil","s":"Momordica cochinchinensis","sl":18.0,"sh":41.6,"sm":29.8,"ml":25.5,"mh":43.5,"mm":34.5,"pl":21.8,"ph":39.4,"pm":30.6,"o3l":1.6,"o3h":3.1,"o3m":2.4,"o6l":19.5,"o6h":35.4,"o6m":27.4,"r":11.42,"n3":false},{"o":"Moringa Oleifera Seed","s":"Moringa oleifera","sl":5.1,"sh":10.8,"sm":8.0,"ml":1.2,"mh":2.5,"mm":1.9,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Moringa Peregrina Seed Oil","s":"Moringa peregrina","sl":16.8,"sh":17.8,"sm":17.3,"ml":74.4,"mh":74.4,"mm":74.4,"pl":2.2,"ph":2.2,"pm":2.2,"o3l":1.6,"o3h":1.6,"o3m":1.6,"o6l":0.6,"o6h":0.6,"o6m":0.6,"r":0.37,"n3":false},{"o":"Mowrah Butter","s":"","sl":32.1,"sh":56.2,"sm":44.2,"ml":37.6,"mh":49.0,"mm":43.3,"pl":14.0,"ph":14.0,"pm":14.0,"o3l":1.7,"o3h":1.7,"o3m":1.7,"o6l":12.3,"o6h":12.3,"o6m":12.3,"r":7.24,"n3":false},{"o":"Murumuru Tallow","s":"Astrocaryum murumuru","sl":87.9,"sh":88.1,"sm":88.0,"ml":8.9,"mh":9.0,"mm":8.9,"pl":1.5,"ph":1.5,"pm":1.5,"o3l":null,"o3h":null,"o3m":null,"o6l":1.5,"o6h":1.5,"o6m":1.5,"r":null,"n3":true},{"o":"Munch Seed Oil","s":"Dimorphotheca pluvialis","sl":3.4,"sh":3.4,"sm":3.4,"ml":17.5,"mh":17.5,"mm":17.5,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Munch Seed Oil","s":"Dimorphotheca pluvialis","sl":4.7,"sh":21.2,"sm":12.9,"ml":21.1,"mh":122.6,"mm":71.8,"pl":14.0,"ph":56.1,"pm":35.0,"o3l":10.0,"o3h":23.4,"o3m":16.7,"o6l":4.0,"o6h":32.7,"o6m":18.4,"r":1.1,"n3":false},{"o":"Mustard Seed Oil","s":"Sinapsis alba","sl":6.6,"sh":6.6,"sm":6.6,"ml":60.4,"mh":60.4,"mm":60.4,"pl":33.0,"ph":33.0,"pm":33.0,"o3l":14.0,"o3h":14.0,"o3m":14.0,"o6l":19.0,"o6h":19.0,"o6m":19.0,"r":1.36,"n3":false},{"o":"Mustard Greens Seed Oil","s":"Brassica juncea","sl":5.0,"sh":15.3,"sm":10.1,"ml":27.1,"mh":106.6,"mm":66.8,"pl":18.4,"ph":52.1,"pm":35.2,"o3l":13.7,"o3h":28.0,"o3m":20.9,"o6l":4.7,"o6h":24.1,"o6m":14.4,"r":0.69,"n3":false},{"o":"Mustard Seed Oil","s":"Sinapsis alba","sl":6.1,"sh":6.1,"sm":6.1,"ml":36.5,"mh":36.5,"mm":36.5,"pl":33.5,"ph":33.5,"pm":33.5,"o3l":12.1,"o3h":12.1,"o3m":12.1,"o6l":21.0,"o6h":21.0,"o6m":21.0,"r":1.74,"n3":false},{"o":"Mustard Seed Oil","s":"Sinapsis alba","sl":2.6,"sh":10.3,"sm":6.5,"ml":30.8,"mh":107.6,"mm":69.2,"pl":10.8,"ph":35.6,"pm":23.2,"o3l":7.6,"o3h":16.1,"o3m":11.9,"o6l":3.2,"o6h":19.5,"o6m":11.3,"r":0.95,"n3":false},{"o":"Nectarine Seed Oil","s":"Prunus persica var nectarina","sl":4.7,"sh":11.7,"sm":8.2,"ml":30.7,"mh":66.8,"mm":48.8,"pl":26.8,"ph":63.7,"pm":45.2,"o3l":null,"o3h":null,"o3m":null,"o6l":26.8,"o6h":63.7,"o6m":45.2,"r":null,"n3":true},{"o":"Nanking Cherry Kernel Oil","s":"Prunus tomentosa","sl":1.7,"sh":10.5,"sm":6.1,"ml":54.1,"mh":56.9,"mm":55.5,"pl":35.6,"ph":38.8,"pm":37.2,"o3l":null,"o3h":null,"o3m":null,"o6l":35.6,"o6h":38.8,"o6m":37.2,"r":null,"n3":true},{"o":"Nanking Cherry Kernel Oil","s":"Prunus tomentosa","sl":27.9,"sh":48.9,"sm":38.4,"ml":49.2,"mh":62.3,"mm":55.8,"pl":7.5,"ph":15.5,"pm":11.5,"o3l":0.5,"o3h":0.5,"o3m":0.5,"o6l":7.0,"o6h":15.0,"o6m":11.0,"r":22.0,"n3":false},{"o":"Nephelium Lappaceum Oil","s":"Nephelium lappaceum","sl":39.1,"sh":60.9,"sm":50.0,"ml":37.2,"mh":44.2,"mm":40.7,"pl":46.0,"ph":52.0,"pm":49.0,"o3l":null,"o3h":null,"o3m":null,"o6l":46.0,"o6h":52.0,"o6m":49.0,"r":null,"n3":true},{"o":"Neou Seed Oil","s":"Parinarium macrophyllum","sl":12.1,"sh":52.3,"sm":32.2,"ml":34.3,"mh":54.5,"mm":44.4,"pl":3.2,"ph":20.3,"pm":11.7,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":3.0,"o6h":20.1,"o6m":11.5,"r":57.5,"n3":false},{"o":"Nigella Seed (Black Cumin) Oil","s":"Nigella sativa","sl":13.6,"sh":18.0,"sm":15.8,"ml":21.9,"mh":22.0,"mm":21.9,"pl":111.0,"ph":123.8,"pm":117.4,"o3l":0.1,"o3h":1.0,"o3m":0.6,"o6l":110.9,"o6h":122.8,"o6m":116.8,"r":194.67,"n3":false},{"o":"Nephelium Lappaceum Oil","s":"Nephelium lappaceum","sl":13.3,"sh":13.3,"sm":13.3,"ml":83.1,"mh":83.1,"mm":83.1,"pl":54.3,"ph":54.3,"pm":54.3,"o3l":54.3,"o3h":54.3,"o3m":54.3,"o6l":null,"o6h":null,"o6m":null,"r":0.0,"n3":false},{"o":"Niger Seed Oil","s":"Guizotia abyssinica","sl":8.0,"sh":27.0,"sm":17.5,"ml":4.1,"mh":10.2,"mm":7.1,"pl":128.7,"ph":154.7,"pm":141.7,"o3l":null,"o3h":null,"o3m":null,"o6l":128.7,"o6h":154.7,"o6m":141.7,"r":null,"n3":true},{"o":"Niger Seed Oil","s":"Guizotia abyssinica","sl":73.7,"sh":119.3,"sm":96.5,"ml":9.6,"mh":15.8,"mm":12.7,"pl":0.0,"ph":2.0,"pm":1.0,"o3l":null,"o3h":null,"o3m":null,"o6l":0.0,"o6h":2.0,"o6m":1.0,"r":null,"n3":true},{"o":"Oat Oil","s":"Avena sativa","sl":14.1,"sh":48.9,"sm":31.5,"ml":20.5,"mh":56.0,"mm":38.2,"pl":48.7,"ph":106.0,"pm":77.3,"o3l":0.7,"o3h":5.0,"o3m":2.9,"o6l":48.0,"o6h":101.0,"o6m":74.5,"r":25.69,"n3":false},{"o":"Oat Bean Oil","s":"Pentaclethera macrophylla","sl":9.6,"sh":9.6,"sm":9.6,"ml":32.8,"mh":32.8,"mm":32.8,"pl":36.0,"ph":36.0,"pm":36.0,"o3l":null,"o3h":null,"o3m":null,"o6l":36.0,"o6h":36.0,"o6m":36.0,"r":null,"n3":true},{"o":"Oat Bean Oil","s":"Pentaclethera macrophylla","sl":99.5,"sh":100.0,"sm":99.8,"ml":0.5,"mh":0.5,"mm":0.5,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Oat Oil","s":"Avena sativa","sl":31.2,"sh":32.3,"sm":31.8,"ml":29.9,"mh":31.1,"mm":30.5,"pl":34.3,"ph":34.9,"pm":34.6,"o3l":null,"o3h":null,"o3m":null,"o6l":34.3,"o6h":34.9,"o6m":34.6,"r":null,"n3":true},{"o":"Ogwu Ugwo Seed Oil","s":"Mitracarpus villous","sl":17.6,"sh":34.5,"sm":26.1,"ml":49.8,"mh":49.8,"mm":49.8,"pl":74.0,"ph":92.6,"pm":83.3,"o3l":null,"o3h":null,"o3m":null,"o6l":74.0,"o6h":92.6,"o6m":83.3,"r":null,"n3":true},{"o":"Okra Seed Oil","s":"Hibiscus esculentus","sl":23.8,"sh":52.9,"sm":38.3,"ml":26.0,"mh":51.4,"mm":38.7,"pl":44.0,"ph":91.1,"pm":67.5,"o3l":0.0,"o3h":1.7,"o3m":0.8,"o6l":44.0,"o6h":89.4,"o6m":66.7,"r":83.38,"n3":false},{"o":"Oiticica Oil","s":"Licania rigida","sl":11.8,"sh":12.0,"sm":11.9,"ml":4.0,"mh":7.0,"mm":5.5,"pl":5.0,"ph":5.0,"pm":5.0,"o3l":null,"o3h":null,"o3m":null,"o6l":5.0,"o6h":5.0,"o6m":5.0,"r":null,"n3":true},{"o":"Kandarakkara Oil","s":"Ximenia americana","sl":19.3,"sh":34.3,"sm":26.8,"ml":79.5,"mh":79.5,"mm":79.5,"pl":18.7,"ph":27.3,"pm":23.0,"o3l":10.3,"o3h":10.3,"o3m":10.3,"o6l":8.3,"o6h":17.0,"o6m":12.7,"r":1.23,"n3":false},{"o":"Okra Seed Oil","s":"Hibiscus esculentus","sl":12.1,"sh":21.7,"sm":16.9,"ml":64.2,"mh":84.5,"mm":74.3,"pl":5.1,"ph":15.5,"pm":10.3,"o3l":null,"o3h":null,"o3m":null,"o6l":5.1,"o6h":15.5,"o6m":10.3,"r":null,"n3":true},{"o":"Okra Seed Oil","s":"Hibiscus esculentus","sl":8.0,"sh":27.2,"sm":17.6,"ml":56.5,"mh":87.9,"mm":72.2,"pl":12.5,"ph":35.0,"pm":23.8,"o3l":0.0,"o3h":4.0,"o3m":2.0,"o6l":12.5,"o6h":31.0,"o6m":21.8,"r":10.9,"n3":false},{"o":"Okra Seed Oil","s":"Hibiscus esculentus","sl":58.9,"sh":58.9,"sm":58.9,"ml":24.6,"mh":24.6,"mm":24.6,"pl":14.9,"ph":14.9,"pm":14.9,"o3l":2.3,"o3h":2.3,"o3m":2.3,"o6l":12.6,"o6h":12.6,"o6m":12.6,"r":5.48,"n3":false},{"o":"Onion Seed Oil","s":"Allium cepa","sl":4.2,"sh":8.7,"sm":6.4,"ml":58.0,"mh":58.0,"mm":58.0,"pl":38.0,"ph":58.1,"pm":48.0,"o3l":null,"o3h":null,"o3m":null,"o6l":38.0,"o6h":58.1,"o6m":48.0,"r":null,"n3":true},{"o":"Olive Oil","s":"Olea europaea","sl":9.0,"sh":9.0,"sm":9.0,"ml":15.5,"mh":15.5,"mm":15.5,"pl":118.2,"ph":118.2,"pm":118.2,"o3l":61.7,"o3h":61.7,"o3m":61.7,"o6l":56.5,"o6h":56.5,"o6m":56.5,"r":0.92,"n3":false},{"o":"Onion Seed Oil","s":"Allium cepa","sl":26.2,"sh":38.2,"sm":32.2,"ml":21.0,"mh":38.0,"mm":29.5,"pl":37.0,"ph":45.0,"pm":41.0,"o3l":1.0,"o3h":7.0,"o3m":4.0,"o6l":36.0,"o6h":38.0,"o6m":37.0,"r":9.25,"n3":false},{"o":"Orange Seed Oil","s":"Citrus sinensis","sl":94.3,"sh":94.5,"sm":94.4,"ml":6.0,"mh":6.0,"mm":6.0,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Palas Oil","s":"","sl":29.6,"sh":67.2,"sm":48.4,"ml":30.0,"mh":34.0,"mm":32.0,"pl":42.0,"ph":62.7,"pm":52.4,"o3l":0.0,"o3h":1.7,"o3m":0.8,"o6l":42.0,"o6h":61.0,"o6m":51.5,"r":64.38,"n3":false},{"o":"Ouricuri Tallow","s":"Syagrus coronata/Orbignya","sl":74.0,"sh":74.0,"sm":74.0,"ml":13.0,"mh":13.0,"mm":13.0,"pl":3.0,"ph":3.0,"pm":3.0,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":3.0,"o6m":3.0,"r":null,"n3":true},{"o":"Ouricuri Tallow","s":"Syagrus coronata/Orbignya","sl":66.6,"sh":66.6,"sm":66.6,"ml":21.3,"mh":21.4,"mm":21.4,"pl":4.8,"ph":4.8,"pm":4.8,"o3l":1.9,"o3h":1.9,"o3m":1.9,"o6l":2.9,"o6h":2.9,"o6m":2.9,"r":1.53,"n3":false},{"o":"Palm Kernel Oil","s":"Aiphanes acanthophylla","sl":74.0,"sh":78.1,"sm":76.0,"ml":15.0,"mh":16.0,"mm":15.5,"pl":7.0,"ph":8.0,"pm":7.5,"o3l":null,"o3h":null,"o3m":null,"o6l":7.0,"o6h":8.0,"o6m":7.5,"r":null,"n3":true},{"o":"Palm Kernel Oil","s":"Astrocaryum vulgare","sl":79.6,"sh":79.7,"sm":79.7,"ml":13.6,"mh":13.6,"mm":13.6,"pl":3.3,"ph":3.3,"pm":3.3,"o3l":null,"o3h":null,"o3m":null,"o6l":3.3,"o6h":3.3,"o6m":3.3,"r":null,"n3":true},{"o":"Palm Kernel Oil","s":"Buttia capitata","sl":69.0,"sh":71.0,"sm":70.0,"ml":12.0,"mh":12.0,"mm":12.0,"pl":3.0,"ph":4.0,"pm":3.5,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":4.0,"o6m":3.5,"r":null,"n3":true},{"o":"Palm Kernel Oil","s":"Bactris gasipaes","sl":62.4,"sh":93.6,"sm":78.0,"ml":11.4,"mh":21.5,"mm":16.4,"pl":1.0,"ph":4.2,"pm":2.6,"o3l":0.0,"o3h":0.7,"o3m":0.3,"o6l":1.0,"o6h":3.5,"o6m":2.2,"r":7.33,"n3":false},{"o":"Palm Kernel Oil","s":"Elaeis guineensis dura","sl":84.6,"sh":84.6,"sm":84.6,"ml":8.2,"mh":8.2,"mm":8.2,"pl":0.8,"ph":0.8,"pm":0.8,"o3l":null,"o3h":null,"o3m":null,"o6l":0.8,"o6h":0.8,"o6m":0.8,"r":null,"n3":true},{"o":"Palm Kernel Oil","s":"Elaeis oleifera","sl":65.9,"sh":73.6,"sm":69.8,"ml":21.1,"mh":26.0,"mm":23.6,"pl":4.0,"ph":5.4,"pm":4.7,"o3l":null,"o3h":null,"o3m":null,"o6l":4.0,"o6h":5.4,"o6m":4.7,"r":null,"n3":true},{"o":"Palm Kernel Oil","s":"Elaeis guineensis dura","sl":81.4,"sh":81.4,"sm":81.4,"ml":10.8,"mh":10.9,"mm":10.9,"pl":2.4,"ph":2.4,"pm":2.4,"o3l":null,"o3h":null,"o3m":null,"o6l":2.4,"o6h":2.4,"o6m":2.4,"r":null,"n3":true},{"o":"Palm Oil","s":"Elaeis guineensis","sl":39.5,"sh":60.9,"sm":50.2,"ml":36.0,"mh":44.6,"mm":40.3,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Palm Oil","s":"Elaeis guineensis dura","sl":49.7,"sh":65.0,"sm":57.3,"ml":30.0,"mh":30.0,"mm":30.0,"pl":10.4,"ph":11.1,"pm":10.8,"o3l":0.4,"o3h":0.7,"o3m":0.6,"o6l":10.0,"o6h":10.4,"o6m":10.2,"r":17.0,"n3":false},{"o":"Palm Oil","s":"","sl":20.2,"sh":20.2,"sm":20.2,"ml":57.0,"mh":58.0,"mm":57.5,"pl":21.0,"ph":21.0,"pm":21.0,"o3l":null,"o3h":null,"o3m":null,"o6l":21.0,"o6h":21.0,"o6m":21.0,"r":null,"n3":true},{"o":"Palm Oil","s":"","sl":43.1,"sh":50.2,"sm":46.6,"ml":39.9,"mh":44.2,"mm":42.0,"pl":10.5,"ph":14.0,"pm":12.2,"o3l":0.1,"o3h":0.6,"o3m":0.3,"o6l":10.4,"o6h":13.4,"o6m":11.9,"r":39.67,"n3":false},{"o":"Palm Stearin","s":"","sl":53.8,"sh":82.2,"sm":68.0,"ml":15.7,"mh":36.2,"mm":25.9,"pl":3.3,"ph":10.4,"pm":6.9,"o3l":0.1,"o3h":0.6,"o3m":0.3,"o6l":3.2,"o6h":9.8,"o6m":6.5,"r":21.67,"n3":false},{"o":"Papaya Seed Oil","s":"Carica papaya","sl":15.0,"sh":33.0,"sm":24.0,"ml":63.5,"mh":79.3,"mm":71.4,"pl":0.8,"ph":10.5,"pm":5.7,"o3l":0.4,"o3h":0.5,"o3m":0.5,"o6l":0.4,"o6h":10.0,"o6m":5.2,"r":10.4,"n3":false},{"o":"Parsley Seed Oil","s":"Petroselinum sativum","sl":2.5,"sh":4.7,"sm":3.6,"ml":12.0,"mh":15.8,"mm":13.9,"pl":6.0,"ph":14.4,"pm":10.2,"o3l":0.0,"o3h":0.4,"o3m":0.2,"o6l":6.0,"o6h":14.0,"o6m":10.0,"r":50.0,"n3":false},{"o":"Parkia Biglandulosa Seed Fat","s":"Parkia biglandulosa","sl":62.2,"sh":65.0,"sm":63.6,"ml":32.4,"mh":34.0,"mm":33.2,"pl":6.0,"ph":6.1,"pm":6.0,"o3l":null,"o3h":null,"o3m":null,"o6l":6.0,"o6h":6.1,"o6m":6.0,"r":null,"n3":true},{"o":"Parkia Biglandulosa Seed Fat","s":"Parkia biglandulosa","sl":5.0,"sh":7.5,"sm":6.2,"ml":68.6,"mh":77.5,"mm":73.0,"pl":20.5,"ph":22.3,"pm":21.4,"o3l":0.0,"o3h":0.5,"o3m":0.2,"o6l":20.5,"o6h":21.8,"o6m":21.1,"r":105.5,"n3":false},{"o":"Passion Fruit Seed Oil","s":"Passiflora edulis","sl":10.2,"sh":10.2,"sm":10.2,"ml":12.6,"mh":12.6,"mm":12.6,"pl":77.2,"ph":77.2,"pm":77.2,"o3l":null,"o3h":null,"o3m":null,"o6l":77.2,"o6h":77.2,"o6m":77.2,"r":null,"n3":true},{"o":"Parsnip Oil","s":"Pastinaca sativa","sl":15.0,"sh":15.0,"sm":15.0,"ml":81.0,"mh":81.0,"mm":81.0,"pl":4.0,"ph":4.0,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":4.0,"o6h":4.0,"o6m":4.0,"r":null,"n3":true},{"o":"Peach Kernel (Pit) Oil","s":"Prunus persica","sl":4.4,"sh":16.4,"sm":10.4,"ml":30.7,"mh":70.9,"mm":50.8,"pl":30.0,"ph":100.4,"pm":65.2,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":30.0,"o6h":100.2,"o6m":65.1,"r":651.0,"n3":false},{"o":"Paullinia Elegans Seed Oil","s":"","sl":8.9,"sh":8.9,"sm":8.9,"ml":35.6,"mh":35.6,"mm":35.6,"pl":4.9,"ph":4.9,"pm":4.9,"o3l":1.8,"o3h":1.8,"o3m":1.8,"o6l":3.1,"o6h":3.1,"o6m":3.1,"r":1.72,"n3":false},{"o":"Peach Kernel (Pit) Oil","s":"Prunus persica","sl":13.2,"sh":31.1,"sm":22.2,"ml":37.1,"mh":69.6,"mm":53.3,"pl":28.0,"ph":87.1,"pm":57.5,"o3l":0.0,"o3h":0.9,"o3m":0.5,"o6l":28.0,"o6h":86.1,"o6m":57.0,"r":114.0,"n3":false},{"o":"Peanut (Groundnut) Oil","s":"Arachis hypogaea","sl":18.0,"sh":18.0,"sm":18.0,"ml":78.0,"mh":78.0,"mm":78.0,"pl":4.0,"ph":4.0,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":4.0,"o6h":4.0,"o6m":4.0,"r":null,"n3":true},{"o":"Pear Seed Oil","s":"Pyrus domestica","sl":7.8,"sh":16.7,"sm":12.3,"ml":49.4,"mh":70.5,"mm":60.0,"pl":72.6,"ph":112.0,"pm":92.3,"o3l":0.0,"o3h":3.0,"o3m":1.5,"o6l":72.6,"o6h":109.0,"o6m":90.8,"r":60.53,"n3":false},{"o":"Perilla Oil","s":"Perilla frutescens","sl":6.9,"sh":13.3,"sm":10.1,"ml":13.2,"mh":15.5,"mm":14.4,"pl":132.1,"ph":158.1,"pm":145.1,"o3l":103.4,"o3h":123.9,"o3m":113.6,"o6l":28.7,"o6h":34.2,"o6m":31.5,"r":0.28,"n3":false},{"o":"Phulwara Butter","s":"Madhuca butyraceae","sl":57.0,"sh":70.8,"sm":63.9,"ml":30.0,"mh":36.0,"mm":33.0,"pl":7.0,"ph":9.0,"pm":8.0,"o3l":null,"o3h":null,"o3m":null,"o6l":7.0,"o6h":9.0,"o6m":8.0,"r":null,"n3":true},{"o":"Perilla Oil","s":"Perilla frutescens","sl":7.9,"sh":39.1,"sm":23.5,"ml":37.0,"mh":64.5,"mm":50.8,"pl":49.5,"ph":100.7,"pm":75.1,"o3l":0.4,"o3h":0.7,"o3m":0.6,"o6l":49.1,"o6h":100.0,"o6m":74.5,"r":124.17,"n3":false},{"o":"Pimpinella Acuminata Seed Oil","s":"Pimpinella acuminata","sl":29.0,"sh":29.0,"sm":29.0,"ml":47.0,"mh":47.0,"mm":47.0,"pl":24.0,"ph":24.0,"pm":24.0,"o3l":10.0,"o3h":10.0,"o3m":10.0,"o6l":14.0,"o6h":14.0,"o6m":14.0,"r":1.4,"n3":false},{"o":"Pili Nut Oil","s":"Canarium ovatum","sl":28.3,"sh":53.6,"sm":41.0,"ml":45.0,"mh":57.0,"mm":51.0,"pl":10.1,"ph":20.5,"pm":15.3,"o3l":0.0,"o3h":0.7,"o3m":0.3,"o6l":10.1,"o6h":19.8,"o6m":14.9,"r":49.67,"n3":false},{"o":"Pili Nut Oil","s":"Canarium ovatum","sl":86.0,"sh":92.0,"sm":89.0,"ml":8.0,"mh":10.0,"mm":9.0,"pl":1.0,"ph":2.0,"pm":1.5,"o3l":null,"o3h":null,"o3m":null,"o6l":1.0,"o6h":2.0,"o6m":1.5,"r":null,"n3":true},{"o":"Pine Needle Oil","s":"Pinus sylvestris","sl":7.4,"sh":7.4,"sm":7.4,"ml":9.5,"mh":9.5,"mm":9.5,"pl":83.3,"ph":83.3,"pm":83.3,"o3l":25.4,"o3h":25.4,"o3m":25.4,"o6l":57.9,"o6h":57.9,"o6m":57.9,"r":2.28,"n3":false},{"o":"Pindo Palm Kernel Oil","s":"Anecastrum romanozoffianum","sl":4.9,"sh":9.3,"sm":7.1,"ml":16.3,"mh":23.5,"mm":19.9,"pl":57.3,"ph":83.4,"pm":70.4,"o3l":0.3,"o3h":1.5,"o3m":0.9,"o6l":57.0,"o6h":81.9,"o6m":69.5,"r":77.22,"n3":false},{"o":"Pine Nut Oil","s":"Pinus banksiana spp.","sl":10.0,"sh":10.0,"sm":10.0,"ml":47.6,"mh":48.2,"mm":47.9,"pl":40.9,"ph":41.5,"pm":41.2,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":40.9,"o6h":41.3,"o6m":41.1,"r":411.0,"n3":false},{"o":"Pine Nut Oil","s":"Pinus halepensis spp.","sl":4.4,"sh":8.4,"sm":6.4,"ml":58.1,"mh":62.7,"mm":60.4,"pl":30.0,"ph":42.6,"pm":36.3,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":30.0,"o6h":42.4,"o6m":36.2,"r":362.0,"n3":false},{"o":"Pine Nut Oil","s":"Pinus monophylla","sl":8.1,"sh":12.3,"sm":10.2,"ml":1.1,"mh":1.1,"mm":1.1,"pl":4.1,"ph":4.1,"pm":4.1,"o3l":null,"o3h":null,"o3m":null,"o6l":4.1,"o6h":4.1,"o6m":4.1,"r":null,"n3":true},{"o":"Pine Nut Oil","s":"Pinus pinea","sl":6.5,"sh":13.8,"sm":10.2,"ml":36.8,"mh":40.1,"mm":38.5,"pl":48.1,"ph":54.0,"pm":51.0,"o3l":0.6,"o3h":2.1,"o3m":1.4,"o6l":47.5,"o6h":51.9,"o6m":49.7,"r":35.5,"n3":false},{"o":"Pine Nut Oil","s":"Pinus pinaster","sl":5.9,"sh":6.8,"sm":6.3,"ml":18.3,"mh":18.5,"mm":18.4,"pl":57.7,"ph":65.8,"pm":61.8,"o3l":1.0,"o3h":2.0,"o3m":1.5,"o6l":56.7,"o6h":63.8,"o6m":60.3,"r":40.2,"n3":false},{"o":"Pine Nut Oil","s":"Pinus ponderosa spp.","sl":5.3,"sh":7.7,"sm":6.5,"ml":17.7,"mh":32.8,"mm":25.2,"pl":59.2,"ph":73.0,"pm":66.1,"o3l":0.5,"o3h":0.7,"o3m":0.6,"o6l":58.7,"o6h":72.3,"o6m":65.5,"r":109.17,"n3":false},{"o":"Seed Oil","s":"Piper nigrum","sl":43.5,"sh":43.5,"sm":43.5,"ml":30.0,"mh":30.0,"mm":30.0,"pl":7.0,"ph":8.0,"pm":7.5,"o3l":null,"o3h":null,"o3m":null,"o6l":7.0,"o6h":8.0,"o6m":7.5,"r":null,"n3":true},{"o":"Pine Nut Oil","s":"Pinus ponderosa spp.","sl":50.7,"sh":50.7,"sm":50.7,"ml":46.0,"mh":46.0,"mm":46.0,"pl":3.3,"ph":3.3,"pm":3.3,"o3l":null,"o3h":null,"o3m":null,"o6l":3.3,"o6h":3.3,"o6m":3.3,"r":null,"n3":true},{"o":"Pisa Oil","s":"Actinodaphne hookeri","sl":90.5,"sh":102.0,"sm":96.2,"ml":2.0,"mh":5.0,"mm":3.5,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Piqui Oil","s":"Caryocar villosum","sl":8.5,"sh":15.9,"sm":12.2,"ml":57.1,"mh":72.0,"mm":64.5,"pl":17.1,"ph":31.4,"pm":24.2,"o3l":0.1,"o3h":0.4,"o3m":0.2,"o6l":17.0,"o6h":31.0,"o6m":24.0,"r":120.0,"n3":false},{"o":"Pistacia Atlantica Fruit Oil","s":"Pistacia atlantica","sl":14.0,"sh":26.5,"sm":20.2,"ml":48.7,"mh":49.2,"mm":49.0,"pl":53.6,"ph":60.7,"pm":57.1,"o3l":0.4,"o3h":0.5,"o3m":0.5,"o6l":53.2,"o6h":60.2,"o6m":56.7,"r":113.4,"n3":false},{"o":"Plum Kernel Oil","s":"Prunus domestica","sl":3.5,"sh":22.9,"sm":13.2,"ml":61.1,"mh":72.8,"mm":67.0,"pl":26.0,"ph":61.5,"pm":43.8,"o3l":0.0,"o3h":0.3,"o3m":0.1,"o6l":26.0,"o6h":61.2,"o6m":43.6,"r":436.0,"n3":false},{"o":"Poga Oleosa Kernel Oil","s":"Poga oleosa","sl":17.5,"sh":18.0,"sm":17.8,"ml":70.0,"mh":70.0,"mm":70.0,"pl":13.0,"ph":13.0,"pm":13.0,"o3l":null,"o3h":null,"o3m":null,"o6l":13.0,"o6h":13.0,"o6m":13.0,"r":null,"n3":true},{"o":"Plum Kernel Oil","s":"Prunus domestica","sl":4.7,"sh":4.7,"sm":4.7,"ml":71.4,"mh":71.4,"mm":71.4,"pl":23.1,"ph":23.1,"pm":23.1,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":23.0,"o6h":23.0,"o6m":23.0,"r":230.0,"n3":false},{"o":"Pomegranate Seed Oil","s":"Punica granatum","sl":8.0,"sh":8.0,"sm":8.0,"ml":3.0,"mh":3.0,"mm":3.0,"pl":3.0,"ph":3.0,"pm":3.0,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":3.0,"o6m":3.0,"r":null,"n3":true},{"o":"Plum Kernel Oil","s":"Prunus domestica","sl":8.0,"sh":15.0,"sm":11.5,"ml":16.8,"mh":31.6,"mm":24.2,"pl":133.7,"ph":153.0,"pm":143.3,"o3l":0.7,"o3h":5.0,"o3m":2.9,"o6l":133.0,"o6h":148.0,"o6m":140.5,"r":48.45,"n3":false},{"o":"Poppyseed Oil","s":"Papaver somniferum","sl":16.0,"sh":16.0,"sm":16.0,"ml":32.6,"mh":32.6,"mm":32.6,"pl":34.0,"ph":34.0,"pm":34.0,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":30.1,"o6h":30.1,"o6m":30.1,"r":15.05,"n3":false},{"o":"Prune Kernel Oil","s":"Prunus cerasifera","sl":5.5,"sh":10.1,"sm":7.8,"ml":61.0,"mh":79.4,"mm":70.2,"pl":14.6,"ph":29.0,"pm":21.8,"o3l":null,"o3h":null,"o3m":null,"o6l":14.6,"o6h":29.0,"o6m":21.8,"r":null,"n3":true},{"o":"Pterocarpus Osun Seed Oil","s":"Pterocarpus osun","sl":32.5,"sh":32.5,"sm":32.5,"ml":19.9,"mh":19.9,"mm":19.9,"pl":30.2,"ph":30.2,"pm":30.2,"o3l":0.6,"o3h":0.6,"o3m":0.6,"o6l":28.2,"o6h":28.2,"o6m":28.2,"r":47.0,"n3":false},{"o":"Seed Oil","s":"Pseudotsuga menziesii","sl":6.9,"sh":7.0,"sm":7.0,"ml":20.1,"mh":20.2,"mm":20.2,"pl":49.6,"ph":49.6,"pm":49.6,"o3l":0.7,"o3h":0.7,"o3m":0.7,"o6l":48.9,"o6h":48.9,"o6m":48.9,"r":69.86,"n3":false},{"o":"Seed Oil","s":"Pseudotsuga menziesii","sl":13.1,"sh":13.1,"sm":13.1,"ml":6.6,"mh":6.6,"mm":6.6,"pl":13.3,"ph":13.3,"pm":13.3,"o3l":1.3,"o3h":1.3,"o3m":1.3,"o6l":11.5,"o6h":11.5,"o6m":11.5,"r":8.85,"n3":false},{"o":"Pumpkin Seed Oil","s":"Cucurbita pepo","sl":10.0,"sh":42.5,"sm":26.2,"ml":0.0,"mh":0.4,"mm":0.2,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Quamoclit Seed Oil","s":"Quamoclit coccinea","sl":27.7,"sh":55.4,"sm":41.5,"ml":12.6,"mh":14.9,"mm":13.8,"pl":30.8,"ph":48.4,"pm":39.6,"o3l":0.0,"o3h":3.1,"o3m":1.6,"o6l":30.8,"o6h":45.3,"o6m":38.0,"r":23.75,"n3":false},{"o":"Seed Oil","s":"Pterocarpus santalinoides","sl":40.0,"sh":40.0,"sm":40.0,"ml":13.5,"mh":13.5,"mm":13.5,"pl":40.1,"ph":40.1,"pm":40.1,"o3l":null,"o3h":null,"o3m":null,"o6l":40.1,"o6h":40.1,"o6m":40.1,"r":null,"n3":true},{"o":"Quince Seed Oil","s":"Cydonia oblonga","sl":6.1,"sh":6.1,"sm":6.1,"ml":41.2,"mh":41.2,"mm":41.2,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Quince Seed Oil","s":"Cydonia oblonga","sl":13.3,"sh":16.8,"sm":15.1,"ml":16.2,"mh":16.3,"mm":16.2,"pl":134.0,"ph":137.4,"pm":135.7,"o3l":0.0,"o3h":1.0,"o3m":0.5,"o6l":134.0,"o6h":136.4,"o6m":135.2,"r":270.4,"n3":false},{"o":"Rambutan Tallow","s":"Nephelium lappaceum","sl":51.0,"sh":51.0,"sm":51.0,"ml":45.0,"mh":45.0,"mm":45.0,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Ragged Mallow Seed Oil","s":"Abutilon pannosum","sl":19.1,"sh":24.4,"sm":21.8,"ml":11.0,"mh":12.7,"mm":11.9,"pl":124.5,"ph":124.7,"pm":124.6,"o3l":null,"o3h":null,"o3m":null,"o6l":124.5,"o6h":124.7,"o6m":124.6,"r":null,"n3":true},{"o":"Rapeseed Oil","s":"Brassica napus","sl":2.2,"sh":16.7,"sm":9.4,"ml":11.7,"mh":129.4,"mm":70.5,"pl":28.6,"ph":89.4,"pm":59.0,"o3l":4.0,"o3h":25.0,"o3m":14.5,"o6l":24.6,"o6h":62.4,"o6m":43.5,"r":3.0,"n3":false},{"o":"Rapeseed Oil","s":"Brassica napus","sl":4.9,"sh":10.5,"sm":7.7,"ml":52.2,"mh":71.4,"mm":61.8,"pl":22.0,"ph":39.2,"pm":30.6,"o3l":6.0,"o3h":14.0,"o3m":10.0,"o6l":16.0,"o6h":25.1,"o6m":20.6,"r":2.06,"n3":false},{"o":"Rambutan Tallow","s":"Nephelium lappaceum","sl":5.7,"sh":8.2,"sm":6.9,"ml":60.4,"mh":67.4,"mm":63.9,"pl":26.0,"ph":32.0,"pm":29.0,"o3l":2.0,"o3h":3.0,"o3m":2.5,"o6l":24.0,"o6h":29.0,"o6m":26.5,"r":10.6,"n3":false},{"o":"Rapeseed Oil","s":"Brassica napus","sl":6.8,"sh":13.0,"sm":9.9,"ml":35.6,"mh":85.5,"mm":60.5,"pl":47.0,"ph":54.4,"pm":50.7,"o3l":19.7,"o3h":23.2,"o3m":21.5,"o6l":26.9,"o6h":30.8,"o6m":28.8,"r":1.34,"n3":false},{"o":"Raphanus Sativus Seed Oil","s":"Raphanus sativus","sl":3.0,"sh":3.0,"sm":3.0,"ml":9.0,"mh":9.0,"mm":9.0,"pl":88.0,"ph":88.0,"pm":88.0,"o3l":33.0,"o3h":33.0,"o3m":33.0,"o6l":55.0,"o6h":55.0,"o6m":55.0,"r":1.67,"n3":false},{"o":"Ravison Oil","s":"Brassica campestris","sl":4.8,"sh":8.5,"sm":6.6,"ml":64.5,"mh":64.5,"mm":64.5,"pl":39.5,"ph":43.9,"pm":41.7,"o3l":20.8,"o3h":20.8,"o3m":20.8,"o6l":16.7,"o6h":21.0,"o6m":18.8,"r":0.9,"n3":false},{"o":"Ribes Alpinum Seed Oil","s":"Ribes alpinum","sl":7.0,"sh":7.0,"sm":7.0,"ml":0.2,"mh":0.2,"mm":0.2,"pl":74.0,"ph":74.0,"pm":74.0,"o3l":26.0,"o3h":26.0,"o3m":26.0,"o6l":48.0,"o6h":48.0,"o6m":48.0,"r":1.85,"n3":false},{"o":"Red Pepper (Paprika) Seed Oil","s":"Capsicum annuum","sl":13.5,"sh":21.8,"sm":17.6,"ml":8.0,"mh":9.5,"mm":8.8,"pl":143.4,"ph":154.1,"pm":148.8,"o3l":0.0,"o3h":0.3,"o3m":0.1,"o6l":143.4,"o6h":153.8,"o6m":148.6,"r":1486.0,"n3":false},{"o":"Red Pepper (Paprika) Seed Oil","s":"Capsicum annuum","sl":13.5,"sh":35.3,"sm":24.4,"ml":38.3,"mh":49.2,"mm":43.8,"pl":49.6,"ph":80.0,"pm":64.8,"o3l":0.2,"o3h":3.0,"o3m":1.6,"o6l":49.4,"o6h":77.0,"o6m":63.2,"r":39.5,"n3":false},{"o":"Kernel Oil","s":"Ricinodendron heudelotii","sl":17.0,"sh":17.0,"sm":17.0,"ml":8.0,"mh":9.0,"mm":8.5,"pl":66.0,"ph":66.0,"pm":66.0,"o3l":null,"o3h":null,"o3m":null,"o6l":66.0,"o6h":66.0,"o6m":66.0,"r":null,"n3":true},{"o":"Rock/Sun Rose Oil","s":"Cistus albidus","sl":25.2,"sh":25.2,"sm":25.2,"ml":11.9,"mh":11.9,"mm":11.9,"pl":62.9,"ph":62.9,"pm":62.9,"o3l":15.6,"o3h":15.6,"o3m":15.6,"o6l":47.3,"o6h":47.3,"o6m":47.3,"r":3.03,"n3":false},{"o":"Kernel Oil","s":"Ricinodendron heudelotii","sl":null,"sh":null,"sm":null,"ml":29.3,"mh":29.3,"mm":29.3,"pl":66.1,"ph":66.1,"pm":66.1,"o3l":9.4,"o3h":9.4,"o3m":9.4,"o6l":56.7,"o6h":56.7,"o6m":56.7,"r":6.03,"n3":false},{"o":"Rosemary Oil","s":"Rosmarinus officinalis","sl":12.7,"sh":12.7,"sm":12.7,"ml":20.0,"mh":20.0,"mm":20.0,"pl":66.1,"ph":66.1,"pm":66.1,"o3l":2.1,"o3h":2.1,"o3m":2.1,"o6l":64.0,"o6h":64.0,"o6m":64.0,"r":30.48,"n3":false},{"o":"Rosehip Oil","s":"Rosa canina","sl":13.3,"sh":25.2,"sm":19.2,"ml":17.0,"mh":30.0,"mm":23.5,"pl":43.3,"ph":67.6,"pm":55.4,"o3l":14.0,"o3h":26.0,"o3m":20.0,"o6l":29.3,"o6h":41.6,"o6m":35.5,"r":1.77,"n3":false},{"o":"Rye Germ (Meal) Oil","s":"Secale cercale","sl":11.2,"sh":23.2,"sm":17.2,"ml":7.0,"mh":35.0,"mm":21.0,"pl":51.0,"ph":80.0,"pm":65.5,"o3l":3.0,"o3h":8.0,"o3m":5.5,"o6l":48.0,"o6h":72.0,"o6m":60.0,"r":10.91,"n3":false},{"o":"Rosemary Oil","s":"Rosmarinus officinalis","sl":9.3,"sh":9.4,"sm":9.4,"ml":12.4,"mh":12.4,"mm":12.4,"pl":74.5,"ph":74.5,"pm":74.5,"o3l":0.4,"o3h":0.4,"o3m":0.4,"o6l":74.1,"o6h":74.1,"o6m":74.1,"r":185.25,"n3":false},{"o":"Safflower Seed Oil","s":"Carthamus tinctorius","sl":5.3,"sh":15.1,"sm":10.2,"ml":0.0,"mh":0.2,"mm":0.1,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Safflower Seed Oil","s":"Carthamus tinctorius","sl":6.5,"sh":8.8,"sm":7.7,"ml":74.0,"mh":80.4,"mm":77.2,"pl":12.0,"ph":18.2,"pm":15.1,"o3l":0.0,"o3h":0.2,"o3m":0.1,"o6l":12.0,"o6h":18.0,"o6m":15.0,"r":150.0,"n3":false},{"o":"Sage Oil","s":"Salvia officinalis","sl":9.6,"sh":9.6,"sm":9.6,"ml":13.0,"mh":13.0,"mm":13.0,"pl":76.9,"ph":76.9,"pm":76.9,"o3l":0.9,"o3h":0.9,"o3m":0.9,"o6l":76.0,"o6h":76.0,"o6m":76.0,"r":84.44,"n3":false},{"o":"Safou Oil","s":"Dacryodes edulis","sl":39.7,"sh":62.0,"sm":50.9,"ml":31.1,"mh":52.2,"mm":41.7,"pl":0.3,"ph":5.7,"pm":3.0,"o3l":0.0,"o3h":0.7,"o3m":0.3,"o6l":0.3,"o6h":5.0,"o6m":2.6,"r":8.67,"n3":false},{"o":"Salicornia Seed Oil","s":"Salicornia bigelovii/Maroh","sl":10.0,"sh":10.0,"sm":10.0,"ml":12.0,"mh":12.0,"mm":12.0,"pl":76.0,"ph":77.0,"pm":76.5,"o3l":2.0,"o3h":3.0,"o3m":2.5,"o6l":74.0,"o6h":74.0,"o6m":74.0,"r":29.6,"n3":false},{"o":"Sal Fat","s":"Shorea robusta","sl":38.3,"sh":80.0,"sm":59.1,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Salvania Cuculata Oil","s":"Salvania cuculata","sl":3.4,"sh":3.5,"sm":3.5,"ml":149.5,"mh":149.5,"mm":149.5,"pl":27.1,"ph":27.1,"pm":27.1,"o3l":6.4,"o3h":6.4,"o3m":6.4,"o6l":20.7,"o6h":20.7,"o6m":20.7,"r":3.23,"n3":false},{"o":"Sapindus Mukorossi Oil","s":"Sapindus mukorossi","sl":13.0,"sh":13.0,"sm":13.0,"ml":76.4,"mh":76.4,"mm":76.4,"pl":9.7,"ph":9.7,"pm":9.7,"o3l":1.4,"o3h":1.4,"o3m":1.4,"o6l":8.3,"o6h":8.3,"o6m":8.3,"r":5.93,"n3":false},{"o":"Samanea Saman Seed Oil","s":"Samanea saman","sl":3.0,"sh":4.0,"sm":3.5,"ml":1.0,"mh":2.0,"mm":1.5,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Seed Oil","s":"Schinziophyton rautanenii","sl":12.7,"sh":18.5,"sm":15.6,"ml":36.7,"mh":40.7,"mm":38.7,"pl":53.3,"ph":66.2,"pm":59.8,"o3l":16.7,"o3h":16.7,"o3m":16.7,"o6l":36.6,"o6h":49.5,"o6m":43.0,"r":2.57,"n3":false},{"o":"Sapindus Mukorossi Oil","s":"Sapindus mukorossi","sl":27.0,"sh":27.0,"sm":27.0,"ml":48.0,"mh":48.0,"mm":48.0,"pl":26.0,"ph":26.0,"pm":26.0,"o3l":8.0,"o3h":8.0,"o3m":8.0,"o6l":16.0,"o6h":16.0,"o6m":16.0,"r":2.0,"n3":false},{"o":"Schizonepeta Tenuifolia Oil","s":"Schizonepeta tenuifolia","sl":10.8,"sh":10.8,"sm":10.8,"ml":14.4,"mh":14.4,"mm":14.4,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Sclerocarya Birrea Seed Oil","s":"Sclerocarya birrea","sl":14.3,"sh":20.7,"sm":17.5,"ml":70.0,"mh":78.0,"mm":74.0,"pl":4.0,"ph":7.0,"pm":5.5,"o3l":null,"o3h":null,"o3m":null,"o6l":4.0,"o6h":7.0,"o6m":5.5,"r":null,"n3":true},{"o":"Seed Oil","s":"Sciadopytis verticillata","sl":5.3,"sh":5.3,"sm":5.3,"ml":23.1,"mh":24.1,"mm":23.6,"pl":52.0,"ph":53.0,"pm":52.5,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":50.0,"o6h":51.0,"o6m":50.5,"r":25.25,"n3":false},{"o":"Seed Oil","s":"Sciadopytis verticillata","sl":17.9,"sh":17.9,"sm":17.9,"ml":4.1,"mh":4.1,"mm":4.1,"pl":65.3,"ph":65.3,"pm":65.3,"o3l":48.8,"o3h":48.8,"o3m":48.8,"o6l":15.7,"o6h":15.7,"o6m":15.7,"r":0.32,"n3":false},{"o":"Sequa Oil","s":"Fevillea cordifloria","sl":58.1,"sh":58.3,"sm":58.2,"ml":5.0,"mh":5.0,"mm":5.0,"pl":35.0,"ph":35.3,"pm":35.1,"o3l":null,"o3h":null,"o3m":null,"o6l":35.0,"o6h":35.3,"o6m":35.1,"r":null,"n3":true},{"o":"Seagrass Oil","s":"Zostera marina","sl":11.4,"sh":25.3,"sm":18.4,"ml":33.7,"mh":44.8,"mm":39.2,"pl":75.8,"ph":93.2,"pm":84.5,"o3l":0.0,"o3h":1.1,"o3m":0.6,"o6l":75.8,"o6h":92.1,"o6m":84.0,"r":140.0,"n3":false},{"o":"Sesame Seed Oil","s":"Sesamum radiatum","sl":19.4,"sh":20.0,"sm":19.7,"ml":38.5,"mh":38.6,"mm":38.5,"pl":40.6,"ph":41.0,"pm":40.8,"o3l":null,"o3h":null,"o3m":null,"o6l":40.6,"o6h":41.0,"o6m":40.8,"r":null,"n3":true},{"o":"Sesame Seed Oil","s":"Sesamum radiatum","sl":16.3,"sh":18.2,"sm":17.2,"ml":43.6,"mh":46.9,"mm":45.2,"pl":64.3,"ph":73.7,"pm":69.0,"o3l":0.7,"o3h":0.9,"o3m":0.8,"o6l":63.6,"o6h":72.8,"o6m":68.2,"r":85.25,"n3":false},{"o":"Sesamum Alatum Seed Oil","s":"Sesamum alatum","sl":13.1,"sh":13.1,"sm":13.1,"ml":16.8,"mh":16.8,"mm":16.8,"pl":40.9,"ph":40.9,"pm":40.9,"o3l":20.8,"o3h":20.8,"o3m":20.8,"o6l":18.7,"o6h":18.7,"o6m":18.7,"r":0.9,"n3":false},{"o":"Sesbania Paludosa Seed Oil","s":"Sesbania paludosa","sl":22.1,"sh":22.7,"sm":22.4,"ml":16.3,"mh":16.3,"mm":16.3,"pl":127.3,"ph":127.3,"pm":127.3,"o3l":1.0,"o3h":1.0,"o3m":1.0,"o6l":126.3,"o6h":126.3,"o6m":126.3,"r":126.3,"n3":false},{"o":"Sheanut Butter","s":"Butyrospermum parkii/Vitellaria","sl":36.2,"sh":61.7,"sm":49.0,"ml":43.6,"mh":50.6,"mm":47.1,"pl":8.3,"ph":14.5,"pm":11.4,"o3l":0.0,"o3h":1.6,"o3m":0.8,"o6l":8.3,"o6h":12.9,"o6m":10.6,"r":13.25,"n3":false},{"o":"Sesbania Paludosa Seed Oil","s":"Sesbania paludosa","sl":18.0,"sh":18.0,"sm":18.0,"ml":24.3,"mh":24.3,"mm":24.3,"pl":53.0,"ph":53.0,"pm":53.0,"o3l":35.0,"o3h":35.0,"o3m":35.0,"o6l":18.0,"o6h":18.0,"o6m":18.0,"r":0.51,"n3":false},{"o":"Sheanut Butter","s":"Butyrospermum parkii/Vitellaria","sl":26.9,"sh":27.9,"sm":27.4,"ml":65.0,"mh":65.0,"mm":65.0,"pl":7.5,"ph":8.0,"pm":7.8,"o3l":1.8,"o3h":2.0,"o3m":1.9,"o6l":5.7,"o6h":6.0,"o6m":5.8,"r":3.05,"n3":false},{"o":"Soap Tree Seed Oil","s":"Sapindus trifoliatus","sl":26.3,"sh":39.3,"sm":32.8,"ml":55.8,"mh":72.0,"mm":63.9,"pl":2.0,"ph":9.0,"pm":5.5,"o3l":0.0,"o3h":1.0,"o3m":0.5,"o6l":2.0,"o6h":8.0,"o6m":5.0,"r":10.0,"n3":false},{"o":"Simarouba (Paradise) Oil","s":"Simarouba glauca","sl":35.9,"sh":45.0,"sm":40.5,"ml":55.0,"mh":59.0,"mm":57.0,"pl":3.3,"ph":3.3,"pm":3.3,"o3l":null,"o3h":null,"o3m":null,"o6l":3.3,"o6h":3.3,"o6m":3.3,"r":null,"n3":true},{"o":"Simarouba (Paradise) Oil","s":"Simarouba glauca","sl":8.2,"sh":13.0,"sm":10.6,"ml":69.5,"mh":85.5,"mm":77.5,"pl":6.0,"ph":20.0,"pm":13.0,"o3l":1.0,"o3h":6.0,"o3m":3.5,"o6l":5.0,"o6h":14.0,"o6m":9.5,"r":2.71,"n3":false},{"o":"Soapberry Seed Oil","s":"Cupania anacardioides","sl":20.0,"sh":20.0,"sm":20.0,"ml":64.0,"mh":64.0,"mm":64.0,"pl":16.0,"ph":16.0,"pm":16.0,"o3l":null,"o3h":null,"o3m":null,"o6l":16.0,"o6h":16.0,"o6m":16.0,"r":null,"n3":true},{"o":"Soapberry Seed Oil","s":"Paullinia elegans","sl":9.2,"sh":9.2,"sm":9.2,"ml":84.3,"mh":84.3,"mm":84.3,"pl":4.9,"ph":4.9,"pm":4.9,"o3l":1.8,"o3h":1.8,"o3m":1.8,"o6l":3.1,"o6h":3.1,"o6m":3.1,"r":1.72,"n3":false},{"o":"Soapberry Seed Oil","s":"Cupania anacardioides","sl":29.0,"sh":29.0,"sm":29.0,"ml":68.1,"mh":68.1,"mm":68.1,"pl":2.4,"ph":2.4,"pm":2.4,"o3l":0.3,"o3h":0.3,"o3m":0.3,"o6l":2.1,"o6h":2.1,"o6m":2.1,"r":7.0,"n3":false},{"o":"Solanum Melongena Seed Oil","s":"Solanum melongena","sl":13.3,"sh":13.3,"sm":13.3,"ml":15.8,"mh":15.8,"mm":15.8,"pl":70.5,"ph":70.5,"pm":70.5,"o3l":1.5,"o3h":1.5,"o3m":1.5,"o6l":69.0,"o6h":69.0,"o6m":69.0,"r":46.0,"n3":false},{"o":"Sorghum Seed Oil","s":"Sorghum vulgare","sl":9.0,"sh":17.0,"sm":13.0,"ml":30.0,"mh":48.0,"mm":39.0,"pl":40.0,"ph":56.0,"pm":48.0,"o3l":0.0,"o3h":1.0,"o3m":0.5,"o6l":40.0,"o6h":55.0,"o6m":47.5,"r":95.0,"n3":false},{"o":"Solanum Melongena Seed Oil","s":"Solanum melongena","sl":16.0,"sh":26.4,"sm":21.2,"ml":30.0,"mh":42.0,"mm":36.0,"pl":37.6,"ph":53.3,"pm":45.5,"o3l":1.6,"o3h":2.3,"o3m":1.9,"o6l":36.0,"o6h":51.0,"o6m":43.5,"r":22.89,"n3":false},{"o":"Sorghum Seed Oil","s":"Sorghum vulgare","sl":4.7,"sh":15.1,"sm":9.9,"ml":38.6,"mh":43.6,"mm":41.1,"pl":46.0,"ph":51.4,"pm":48.7,"o3l":7.8,"o3h":8.0,"o3m":7.9,"o6l":38.2,"o6h":43.4,"o6m":40.8,"r":5.16,"n3":false},{"o":"Soybean Lecithin Oil","s":"","sl":15.0,"sh":15.0,"sm":15.0,"ml":11.0,"mh":11.0,"mm":11.0,"pl":45.3,"ph":45.3,"pm":45.3,"o3l":5.1,"o3h":5.1,"o3m":5.1,"o6l":40.2,"o6h":40.2,"o6m":40.2,"r":7.88,"n3":false},{"o":"Soybean Oil","s":"Glycine max","sl":12.5,"sh":21.5,"sm":17.0,"ml":17.7,"mh":29.1,"mm":23.4,"pl":105.4,"ph":121.9,"pm":113.7,"o3l":5.5,"o3h":11.0,"o3m":8.2,"o6l":99.9,"o6h":110.9,"o6m":105.4,"r":12.85,"n3":false},{"o":"Soybean Oil","s":"Glycine max","sl":28.8,"sh":28.8,"sm":28.8,"ml":16.2,"mh":16.2,"mm":16.2,"pl":55.1,"ph":55.1,"pm":55.1,"o3l":11.0,"o3h":11.0,"o3m":11.0,"o6l":44.1,"o6h":44.1,"o6m":44.1,"r":4.01,"n3":false},{"o":"Soybean Lecithin Oil","s":"","sl":35.0,"sh":35.0,"sm":35.0,"ml":17.4,"mh":17.4,"mm":17.4,"pl":47.5,"ph":47.5,"pm":47.5,"o3l":8.3,"o3h":8.3,"o3m":8.3,"o6l":39.2,"o6h":39.2,"o6m":39.2,"r":4.72,"n3":false},{"o":"Soybean Oil","s":"Glycine max","sl":40.8,"sh":40.8,"sm":40.8,"ml":9.8,"mh":9.8,"mm":9.8,"pl":48.5,"ph":48.5,"pm":48.5,"o3l":11.0,"o3h":11.0,"o3m":11.0,"o6l":37.5,"o6h":37.5,"o6m":37.5,"r":3.41,"n3":false},{"o":"Soybean Oil","s":"Glycine max","sl":24.4,"sh":24.4,"sm":24.4,"ml":24.1,"mh":24.1,"mm":24.1,"pl":51.5,"ph":51.5,"pm":51.5,"o3l":3.3,"o3h":3.3,"o3m":3.3,"o6l":48.2,"o6h":48.2,"o6m":48.2,"r":14.61,"n3":false},{"o":"Soybean Lecithin Oil","s":"","sl":6.8,"sh":6.8,"sm":6.8,"ml":23.1,"mh":23.1,"mm":23.1,"pl":70.1,"ph":70.1,"pm":70.1,"o3l":9.8,"o3h":9.8,"o3m":9.8,"o6l":60.3,"o6h":60.3,"o6m":60.3,"r":6.15,"n3":false},{"o":"Soybean Oil","s":"Glycine max","sl":11.0,"sh":11.1,"sm":11.1,"ml":0.1,"mh":0.1,"mm":0.1,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Soybean Oil","s":"Glycine max","sl":8.1,"sh":8.1,"sm":8.1,"ml":28.7,"mh":28.7,"mm":28.7,"pl":63.3,"ph":63.3,"pm":63.3,"o3l":2.7,"o3h":2.7,"o3m":2.7,"o6l":60.6,"o6h":60.6,"o6m":60.6,"r":22.44,"n3":false},{"o":"Soybean Lecithin Oil","s":"","sl":14.2,"sh":14.2,"sm":14.2,"ml":22.7,"mh":22.7,"mm":22.7,"pl":48.3,"ph":48.3,"pm":48.3,"o3l":5.5,"o3h":5.5,"o3m":5.5,"o6l":40.9,"o6h":40.9,"o6m":40.9,"r":7.44,"n3":false},{"o":"Spicebush Kernel Fat","s":"Lindera benzoin","sl":89.4,"sh":98.1,"sm":93.8,"ml":2.1,"mh":4.1,"mm":3.1,"pl":2.1,"ph":3.1,"pm":2.6,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":2.0,"o6h":3.0,"o6m":2.5,"r":25.0,"n3":false},{"o":"Spinach Oil","s":"Spinacia oleracea","sl":12.0,"sh":12.0,"sm":12.0,"ml":24.9,"mh":24.9,"mm":24.9,"pl":62.9,"ph":62.9,"pm":62.9,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":60.9,"o6h":60.9,"o6m":60.9,"r":30.45,"n3":false},{"o":"Starfruit Seed Oil","s":"Averrhoa carambola","sl":31.5,"sh":31.5,"sm":31.5,"ml":46.1,"mh":46.1,"mm":46.1,"pl":22.3,"ph":22.3,"pm":22.3,"o3l":null,"o3h":null,"o3m":null,"o6l":22.3,"o6h":22.3,"o6m":22.3,"r":null,"n3":true},{"o":"Spruce Seed Oil","s":"Picea abies","sl":28.2,"sh":28.2,"sm":28.2,"ml":21.0,"mh":21.0,"mm":21.0,"pl":31.9,"ph":31.9,"pm":31.9,"o3l":2.1,"o3h":2.1,"o3m":2.1,"o6l":29.8,"o6h":29.8,"o6m":29.8,"r":14.19,"n3":false},{"o":"Stillingia Seed Kernel Oil","s":"Sapium sebiferum","sl":7.0,"sh":16.2,"sm":11.6,"ml":8.4,"mh":11.4,"mm":9.9,"pl":46.0,"ph":117.0,"pm":81.5,"o3l":22.0,"o3h":54.0,"o3m":38.0,"o6l":24.0,"o6h":63.0,"o6m":43.5,"r":1.14,"n3":false},{"o":"Sterculia Tragacantha Oil","s":"Sterculia tragacantha","sl":29.6,"sh":29.6,"sm":29.6,"ml":16.3,"mh":16.3,"mm":16.3,"pl":15.9,"ph":15.9,"pm":15.9,"o3l":null,"o3h":null,"o3m":null,"o6l":15.9,"o6h":15.9,"o6m":15.9,"r":null,"n3":true},{"o":"Stone Pine Nut Oil","s":"Pinus cembra","sl":39.2,"sh":39.2,"sm":39.2,"ml":40.1,"mh":40.1,"mm":40.1,"pl":10.9,"ph":10.9,"pm":10.9,"o3l":null,"o3h":null,"o3m":null,"o6l":10.9,"o6h":10.9,"o6m":10.9,"r":null,"n3":true},{"o":"Sunflower Seed Oil","s":"Helianthus annuus","sl":6.3,"sh":19.7,"sm":13.0,"ml":13.0,"mh":40.8,"mm":26.9,"pl":17.0,"ph":85.5,"pm":51.2,"o3l":0.0,"o3h":0.5,"o3m":0.2,"o6l":17.0,"o6h":85.0,"o6m":51.0,"r":255.0,"n3":false},{"o":"Sunflower Seed Oil","s":"Helianthus annuus","sl":10.1,"sh":10.2,"sm":10.1,"ml":13.5,"mh":13.6,"mm":13.6,"pl":76.1,"ph":76.1,"pm":76.1,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":76.0,"o6h":76.0,"o6m":76.0,"r":760.0,"n3":false},{"o":"Sunflower Seed Oil","s":"Helianthus annuus","sl":3.0,"sh":5.2,"sm":4.1,"ml":0.1,"mh":0.1,"mm":0.1,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Sunflower Seed Oil","s":"Helianthus annuus","sl":31.5,"sh":31.5,"sm":31.5,"ml":21.6,"mh":21.6,"mm":21.6,"pl":46.9,"ph":46.9,"pm":46.9,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":46.8,"o6h":46.8,"o6m":46.8,"r":468.0,"n3":false},{"o":"Sugar Apple Oil","s":"Annona squamosa","sl":30.3,"sh":30.3,"sm":30.3,"ml":66.1,"mh":66.1,"mm":66.1,"pl":3.6,"ph":3.6,"pm":3.6,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":3.5,"o6h":3.5,"o6m":3.5,"r":35.0,"n3":false},{"o":"Sugar Apple Oil","s":"Annona squamosa","sl":13.2,"sh":14.2,"sm":13.7,"ml":25.6,"mh":25.9,"mm":25.8,"pl":88.8,"ph":88.8,"pm":88.8,"o3l":0.1,"o3h":0.1,"o3m":0.1,"o6l":88.7,"o6h":88.7,"o6m":88.7,"r":887.0,"n3":false},{"o":"Sugar Apple Oil","s":"Annona squamosa","sl":10.0,"sh":10.0,"sm":10.0,"ml":12.0,"mh":12.0,"mm":12.0,"pl":70.0,"ph":86.0,"pm":78.0,"o3l":46.0,"o3h":51.0,"o3m":48.5,"o6l":24.0,"o6h":35.0,"o6m":29.5,"r":0.61,"n3":false},{"o":"Sweet Pea Seed Oil","s":"Lathyrus odoratus","sl":21.2,"sh":21.7,"sm":21.4,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Sweet Pea Seed Oil","s":"Lathyrus odoratus","sl":25.5,"sh":25.5,"sm":25.5,"ml":9.8,"mh":9.8,"mm":9.8,"pl":55.7,"ph":55.7,"pm":55.7,"o3l":3.0,"o3h":3.0,"o3m":3.0,"o6l":52.7,"o6h":52.7,"o6m":52.7,"r":17.57,"n3":false},{"o":"Sweet Pea Seed Oil","s":"Lathyrus odoratus","sl":7.0,"sh":9.0,"sm":8.0,"ml":41.0,"mh":48.0,"mm":44.5,"pl":41.0,"ph":52.0,"pm":46.5,"o3l":null,"o3h":null,"o3m":null,"o6l":41.0,"o6h":52.0,"o6m":46.5,"r":null,"n3":true},{"o":"Tamarind Kernel Oil","s":"Tamarindus indica","sl":8.9,"sh":92.2,"sm":50.6,"ml":27.0,"mh":28.3,"mm":27.6,"pl":7.5,"ph":61.4,"pm":34.5,"o3l":0.0,"o3h":6.0,"o3m":3.0,"o6l":7.5,"o6h":55.4,"o6m":31.4,"r":10.47,"n3":false},{"o":"Sweet Pea Seed Oil","s":"Lathyrus odoratus","sl":5.6,"sh":6.6,"sm":6.1,"ml":0.6,"mh":0.6,"mm":0.6,"pl":86.2,"ph":86.2,"pm":86.2,"o3l":0.2,"o3h":0.2,"o3m":0.2,"o6l":68.0,"o6h":68.0,"o6m":68.0,"r":340.0,"n3":false},{"o":"Tara Seed Oil","s":"Caesalpinia spinosa","sl":22.2,"sh":27.9,"sm":25.0,"ml":18.2,"mh":21.8,"mm":20.0,"pl":52.8,"ph":54.6,"pm":53.7,"o3l":0.4,"o3h":0.6,"o3m":0.5,"o6l":52.4,"o6h":54.0,"o6m":53.2,"r":106.4,"n3":false},{"o":"Taramira Seed Oil","s":"Eruca sativa","sl":5.0,"sh":17.0,"sm":11.0,"ml":8.6,"mh":24.6,"mm":16.6,"pl":18.0,"ph":53.0,"pm":35.5,"o3l":10.0,"o3h":36.0,"o3m":23.0,"o6l":8.0,"o6h":17.0,"o6m":12.5,"r":0.54,"n3":false},{"o":"Tara Seed Oil","s":"Caesalpinia spinosa","sl":3.5,"sh":25.9,"sm":14.7,"ml":55.7,"mh":84.1,"mm":69.9,"pl":9.7,"ph":53.0,"pm":31.4,"o3l":2.1,"o3h":36.0,"o3m":19.1,"o6l":7.6,"o6h":17.0,"o6m":12.3,"r":0.64,"n3":false},{"o":"Taxus Baccata Seed Oil","s":"Taxus baccata","sl":4.3,"sh":4.4,"sm":4.4,"ml":36.4,"mh":36.4,"mm":36.4,"pl":58.8,"ph":58.9,"pm":58.9,"o3l":2.4,"o3h":2.5,"o3m":2.4,"o6l":56.4,"o6h":56.4,"o6m":56.4,"r":23.5,"n3":false},{"o":"Taxus Chinensis Seed Oil","s":"Taxus chinensis","sl":0.1,"sh":0.1,"sm":0.1,"ml":1.4,"mh":1.5,"mm":1.4,"pl":9.0,"ph":9.4,"pm":9.2,"o3l":3.9,"o3h":3.9,"o3m":3.9,"o6l":5.0,"o6h":5.5,"o6m":5.2,"r":1.33,"n3":false},{"o":"Taxus Cuspidata Seed Oil","s":"Taxus cuspidata","sl":3.5,"sh":4.2,"sm":3.8,"ml":37.0,"mh":39.9,"mm":38.5,"pl":78.4,"ph":78.4,"pm":78.4,"o3l":null,"o3h":null,"o3m":null,"o6l":78.4,"o6h":78.4,"o6m":78.4,"r":null,"n3":true},{"o":"Teaseed Oil","s":"Thea sinensis","sl":5.3,"sh":24.2,"sm":14.8,"ml":49.9,"mh":89.5,"mm":69.7,"pl":7.0,"ph":26.7,"pm":16.9,"o3l":0.0,"o3h":0.7,"o3m":0.3,"o6l":7.0,"o6h":26.0,"o6m":16.5,"r":55.0,"n3":false},{"o":"Taxus Grandis Seed Oil","s":"Taxus grandis","sl":7.9,"sh":7.9,"sm":7.9,"ml":43.1,"mh":43.1,"mm":43.1,"pl":44.8,"ph":47.3,"pm":46.0,"o3l":0.7,"o3h":0.7,"o3m":0.7,"o6l":44.1,"o6h":46.6,"o6m":45.4,"r":64.86,"n3":false},{"o":"Taxus Grandis Seed Oil","s":"Taxus grandis","sl":13.2,"sh":18.8,"sm":16.0,"ml":72.0,"mh":74.0,"mm":73.0,"pl":8.1,"ph":15.8,"pm":11.9,"o3l":0.8,"o3h":0.8,"o3m":0.8,"o6l":7.3,"o6h":15.0,"o6m":11.2,"r":14.0,"n3":false},{"o":"Teaseed Oil","s":"Thea sinensis","sl":11.0,"sh":11.0,"sm":11.0,"ml":87.0,"mh":87.0,"mm":87.0,"pl":2.0,"ph":2.0,"pm":2.0,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":2.0,"o6m":2.0,"r":null,"n3":true},{"o":"Thumba Oil","s":"Citrulus colocynthis","sl":16.0,"sh":24.0,"sm":20.0,"ml":18.0,"mh":27.0,"mm":22.5,"pl":50.0,"ph":65.0,"pm":57.5,"o3l":null,"o3h":null,"o3m":null,"o6l":50.0,"o6h":65.0,"o6m":57.5,"r":null,"n3":true},{"o":"Teaseed Oil","s":"Thea sinensis","sl":19.0,"sh":19.0,"sm":19.0,"ml":59.0,"mh":59.0,"mm":59.0,"pl":22.0,"ph":22.0,"pm":22.0,"o3l":null,"o3h":null,"o3m":null,"o6l":22.0,"o6h":22.0,"o6m":22.0,"r":null,"n3":true},{"o":"Teaseed Oil","s":"Thea sinensis","sl":3.3,"sh":10.1,"sm":6.7,"ml":2.6,"mh":9.4,"mm":6.0,"pl":66.4,"ph":83.3,"pm":74.8,"o3l":54.0,"o3h":63.1,"o3m":58.5,"o6l":12.4,"o6h":20.2,"o6m":16.3,"r":0.28,"n3":false},{"o":"Tobacco Seed Oil","s":"Nicotiana tabacum","sl":3.0,"sh":25.3,"sm":14.2,"ml":8.0,"mh":40.1,"mm":24.1,"pl":52.6,"ph":83.0,"pm":67.8,"o3l":0.6,"o3h":3.0,"o3m":1.8,"o6l":52.0,"o6h":80.0,"o6m":66.0,"r":36.67,"n3":false},{"o":"Tomato Seed Oil","s":"","sl":18.7,"sh":47.3,"sm":33.0,"ml":41.7,"mh":61.8,"mm":51.8,"pl":39.5,"ph":65.9,"pm":52.7,"o3l":0.0,"o3h":1.0,"o3m":0.5,"o6l":39.5,"o6h":64.9,"o6m":52.2,"r":104.4,"n3":false},{"o":"Trapa Natans Oil","s":"Trapa natans","sl":2.9,"sh":2.9,"sm":2.9,"ml":69.9,"mh":69.9,"mm":69.9,"pl":13.4,"ph":13.4,"pm":13.4,"o3l":6.8,"o3h":6.8,"o3m":6.8,"o6l":6.6,"o6h":6.6,"o6m":6.6,"r":0.97,"n3":false},{"o":"Tonka Bean Oil","s":"","sl":5.0,"sh":20.4,"sm":12.7,"ml":0.0,"mh":1.1,"mm":0.6,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Trichilia Emetica Seed Oil","s":"Trichilia emetica","sl":46.0,"sh":56.0,"sm":51.0,"ml":51.0,"mh":51.0,"mm":51.0,"pl":32.0,"ph":32.0,"pm":32.0,"o3l":16.0,"o3h":16.0,"o3m":16.0,"o6l":16.0,"o6h":16.0,"o6m":16.0,"r":1.0,"n3":false},{"o":"Seed Oil","s":"Trichosanthes kirilowii","sl":7.0,"sh":8.7,"sm":7.8,"ml":12.9,"mh":15.1,"mm":14.0,"pl":40.6,"ph":41.0,"pm":40.8,"o3l":null,"o3h":null,"o3m":null,"o6l":40.6,"o6h":41.0,"o6m":40.8,"r":null,"n3":true},{"o":"Trichilia Emetica Seed Oil","s":"Trichilia emetica","sl":81.3,"sh":86.9,"sm":84.1,"ml":9.3,"mh":13.0,"mm":11.2,"pl":2.0,"ph":2.4,"pm":2.2,"o3l":null,"o3h":null,"o3m":null,"o6l":2.0,"o6h":2.4,"o6m":2.2,"r":null,"n3":true},{"o":"Tucum Pulp Oil","s":"Astrocarpum vulgare","sl":36.7,"sh":36.7,"sm":36.7,"ml":60.0,"mh":60.0,"mm":60.0,"pl":3.0,"ph":3.0,"pm":3.0,"o3l":null,"o3h":null,"o3m":null,"o6l":3.0,"o6h":3.0,"o6m":3.0,"r":null,"n3":true},{"o":"Tung Oil","s":"Aleurites fordii","sl":4.9,"sh":6.8,"sm":5.8,"ml":8.0,"mh":14.9,"mm":11.4,"pl":90.6,"ph":90.6,"pm":90.6,"o3l":null,"o3h":null,"o3m":null,"o6l":90.6,"o6h":90.6,"o6m":90.6,"r":null,"n3":true},{"o":"Tung Oil","s":"","sl":5.0,"sh":5.0,"sm":5.0,"ml":4.0,"mh":10.0,"mm":7.0,"pl":81.0,"ph":99.0,"pm":90.0,"o3l":2.0,"o3h":2.0,"o3m":2.0,"o6l":79.0,"o6h":97.0,"o6m":88.0,"r":44.0,"n3":false},{"o":"Ucuhuba Butter Oil","s":"Virola surinamensis","sl":78.6,"sh":107.6,"sm":93.1,"ml":6.0,"mh":9.5,"mm":7.8,"pl":0.0,"ph":7.9,"pm":4.0,"o3l":null,"o3h":null,"o3m":null,"o6l":0.0,"o6h":7.9,"o6m":4.0,"r":null,"n3":true},{"o":"Turnip Seed Oil","s":"Brassica rapa","sl":1.8,"sh":5.8,"sm":3.8,"ml":0.1,"mh":0.5,"mm":0.3,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Valeriane Oil","s":"Centranthus ruber","sl":18.0,"sh":18.0,"sm":18.0,"ml":4.0,"mh":4.0,"mm":4.0,"pl":36.0,"ph":36.0,"pm":36.0,"o3l":null,"o3h":null,"o3m":null,"o6l":36.0,"o6h":36.0,"o6m":36.0,"r":null,"n3":true},{"o":"Vernonia Seed Oil","s":"Vernonia galamensis","sl":4.2,"sh":8.4,"sm":6.3,"ml":3.8,"mh":6.0,"mm":4.9,"pl":9.0,"ph":14.3,"pm":11.7,"o3l":0.0,"o3h":0.3,"o3m":0.1,"o6l":9.0,"o6h":14.0,"o6m":11.5,"r":115.0,"n3":false},{"o":"Vernonia Seed Oil","s":"Vernonia anthelmintica","sl":4.5,"sh":13.5,"sm":9.0,"ml":1.0,"mh":6.2,"mm":3.6,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Walnut Oil","s":"Juglans regia","sl":4.1,"sh":12.0,"sm":8.1,"ml":17.2,"mh":22.8,"mm":20.0,"pl":50.0,"ph":99.0,"pm":74.5,"o3l":3.0,"o3h":16.0,"o3m":9.5,"o6l":47.0,"o6h":83.0,"o6m":65.0,"r":6.84,"n3":false},{"o":"Watercress Oil","s":"Nasturtium officinale","sl":10.4,"sh":12.5,"sm":11.4,"ml":60.3,"mh":67.2,"mm":63.8,"pl":23.2,"ph":24.7,"pm":23.9,"o3l":0.5,"o3h":1.7,"o3m":1.1,"o6l":22.7,"o6h":23.0,"o6m":22.9,"r":20.82,"n3":false},{"o":"Walnut, Persian/English Oil","s":"Juglans regia","sl":7.9,"sh":11.9,"sm":9.9,"ml":15.2,"mh":25.5,"mm":20.4,"pl":62.7,"ph":75.5,"pm":69.1,"o3l":12.7,"o3h":14.9,"o3m":13.8,"o6l":50.0,"o6h":60.6,"o6m":55.3,"r":4.01,"n3":false},{"o":"Walnut, Persian/English Oil","s":"Juglans regia","sl":14.6,"sh":33.7,"sm":24.2,"ml":13.2,"mh":20.3,"mm":16.8,"pl":57.1,"ph":73.1,"pm":65.1,"o3l":0.3,"o3h":1.8,"o3m":1.1,"o6l":56.8,"o6h":71.3,"o6m":64.0,"r":58.18,"n3":false},{"o":"Watermelon Seed Oil","s":"","sl":16.0,"sh":38.3,"sm":27.1,"ml":13.6,"mh":46.2,"mm":29.9,"pl":49.0,"ph":52.6,"pm":50.8,"o3l":33.6,"o3h":33.6,"o3m":33.6,"o6l":15.4,"o6h":19.0,"o6m":17.2,"r":0.51,"n3":false},{"o":"Welwitschia Mirabilis Seed Oil","s":"Welwitschia mirabilis","sl":8.0,"sh":8.1,"sm":8.1,"ml":72.0,"mh":72.0,"mm":72.0,"pl":20.0,"ph":20.0,"pm":20.0,"o3l":4.0,"o3h":4.0,"o3m":4.0,"o6l":16.0,"o6h":16.0,"o6m":16.0,"r":4.0,"n3":false},{"o":"Wheat Germ Oil","s":"","sl":12.6,"sh":24.6,"sm":18.6,"ml":13.5,"mh":23.8,"mm":18.6,"pl":100.9,"ph":124.6,"pm":112.8,"o3l":2.0,"o3h":10.8,"o3m":6.4,"o6l":98.9,"o6h":113.8,"o6m":106.3,"r":16.61,"n3":false},{"o":"Wheat Germ Oil","s":"","sl":5.4,"sh":8.0,"sm":6.7,"ml":51.1,"mh":65.3,"mm":58.2,"pl":33.2,"ph":39.7,"pm":36.5,"o3l":0.0,"o3h":1.4,"o3m":0.7,"o6l":33.2,"o6h":38.3,"o6m":35.8,"r":51.14,"n3":false},{"o":"Winged Bean Oil","s":"Psophocarpus tetragonolobus","sl":17.0,"sh":49.8,"sm":33.4,"ml":35.0,"mh":45.3,"mm":40.1,"pl":47.4,"ph":67.0,"pm":57.2,"o3l":1.0,"o3h":2.6,"o3m":1.8,"o6l":46.4,"o6h":64.4,"o6m":55.4,"r":30.78,"n3":false},{"o":"Wild Mustard Oil","s":"Sinapis arvensis","sl":2.7,"sh":7.4,"sm":5.1,"ml":10.2,"mh":34.2,"mm":22.2,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Woad Oil","s":"Isatis tinctoria","sl":10.0,"sh":10.0,"sm":10.0,"ml":50.0,"mh":50.0,"mm":50.0,"pl":40.0,"ph":40.0,"pm":40.0,"o3l":28.0,"o3h":28.0,"o3m":28.0,"o6l":12.0,"o6h":12.0,"o6m":12.0,"r":0.43,"n3":false},{"o":"Winter Squash Oil","s":"Cucurbita maxima","sl":19.0,"sh":22.0,"sm":20.5,"ml":null,"mh":null,"mm":null,"pl":null,"ph":null,"pm":null,"o3l":null,"o3h":null,"o3m":null,"o6l":null,"o6h":null,"o6m":null,"r":null,"n3":true},{"o":"Winter Squash Oil","s":"Cucurbita maxima","sl":27.9,"sh":38.9,"sm":33.4,"ml":12.7,"mh":27.1,"mm":19.9,"pl":71.8,"ph":119.3,"pm":95.6,"o3l":0.9,"o3h":16.2,"o3m":8.5,"o6l":70.9,"o6h":103.2,"o6m":87.0,"r":10.24,"n3":false}];
+
+// ═══ DERIVED FIELDS ═══════════════════════════════════════════════════
+const DATA = RAW_DATA.map(r => {
+  const sm = r.sm || 0, mm = r.mm || 0, pm = r.pm || 0;
+  const tot = sm + mm + pm;
+  const fameClass = sm >= mm && sm >= pm ? 'sfa' : mm >= pm ? 'mufa' : 'pufa';
+  // Normalized for stacked bar (%)
+  const snorm = tot > 0 ? +(sm/tot*100).toFixed(1) : 0;
+  const mnorm = tot > 0 ? +(mm/tot*100).toFixed(1) : 0;
+  const pnorm = tot > 0 ? +(pm/tot*100).toFixed(1) : 0;
+  // Ratio for volcano X axis
+  const logRatio = r.n3 ? 3.8 : (r.r && r.r > 0 ? +Math.log10(r.r).toFixed(3) : null);
+  // Industry scores
+  const industries = calcIndustries(r);
+  return { ...r, fameClass, snorm, mnorm, pnorm, logRatio, industries, tot };
+});
+
+function calcIndustries(r) {
+  const sm=r.sm||0, mm=r.mm||0, pm=r.pm||0;
+  const o3=r.o3m||0, ratio=r.r;
+  return {
+    food:    ratio===null ? 'y' : ratio<=4 ? 'g' : ratio<=10 ? 'y' : 'r',
+    labels:  sm<10 ? 'g' : sm<20 ? 'y' : 'r',
+    cosm:    pm>50 ? 'g' : pm>30 ? 'y' : 'r',
+    home:    sm>60 ? 'g' : sm>40 ? 'y' : 'r',
+    pcare:   mm>50 ? 'g' : mm>30 ? 'y' : 'r',
+    petfood: o3>5  ? 'g' : o3>1  ? 'y' : 'r',
+    skin:    (pm>40 && sm<20) ? 'g' : (pm>25 && sm<35) ? 'y' : 'r',
+  };
+}
+
+// ═══ STATE ════════════════════════════════════════════════════════════
+let state = {
+  classFilter: 'all',
+  safaMax: 100,
+  ratioMax: 100,
+  showNoO3: false,
+  search: '',
+  activeTab: 'volcano',
+  selectedIdx: null,
+  heatmapBuilt: false,
+};
+
+// ═══ FILTERING ════════════════════════════════════════════════════════
+function getFiltered() {
+  const q = state.search.trim().toLowerCase();
+  return DATA.filter(r => {
+    if (state.classFilter !== 'all' && r.fameClass !== state.classFilter) return false;
+    if ((r.sm||0) > state.safaMax) return false;
+    if (!state.showNoO3 && r.n3) return false;
+    if (state.ratioMax < 100 && !r.n3 && r.r && r.r > state.ratioMax) return false;
+    if (q && !r.o.toLowerCase().includes(q) && !(r.s||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+// ═══ FILTER CONTROLS ══════════════════════════════════════════════════
+function setClass(cls, btn) {
+  state.classFilter = cls;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.remove('active-all','active-sfa','active-mufa','active-pufa');
+  });
+  btn.classList.add('active-' + cls);
+  refreshAll();
+}
+function updateSafaFilter(v) {
+  state.safaMax = +v;
+  document.getElementById('safa-val').textContent = v + '%';
+  refreshAll();
+}
+function updateRatioFilter(v) {
+  state.ratioMax = +v;
+  document.getElementById('ratio-val').textContent = v >= 100 ? 'Any' : v + ':1';
+  refreshAll();
+}
+function toggleNoO3() {
+  state.showNoO3 = !state.showNoO3;
+  const btn = document.getElementById('no-o3-btn');
+  btn.textContent = state.showNoO3 ? 'On' : 'Off';
+  btn.classList.toggle('on', state.showNoO3);
+  refreshAll();
+}
+function updateSearch(v) {
+  state.search = v;
+  refreshAll();
+}
+function resetFilters() {
+  state = { ...state, classFilter:'all', safaMax:100, ratioMax:100, showNoO3:false, search:'' };
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active-all','active-sfa','active-mufa','active-pufa'));
+  document.querySelector('[onclick*="all,this"]').classList.add('active-all');
+  document.getElementById('safa-slider').value = 100;
+  document.getElementById('ratio-slider').value = 100;
+  document.getElementById('safa-val').textContent = '100%';
+  document.getElementById('ratio-val').textContent = 'Any';
+  document.getElementById('no-o3-btn').textContent = 'Off';
+  document.getElementById('no-o3-btn').classList.remove('on');
+  document.getElementById('search-input').value = '';
+  refreshAll();
+}
+
+function refreshAll() {
+  const filtered = getFiltered();
+  document.getElementById('filter-counter').textContent = `N = ${filtered.length}`;
+  document.getElementById('total-badge').textContent = `${filtered.length} entries`;
+  if (state.activeTab === 'volcano') renderVolcano(filtered);
+  if (state.activeTab === 'heatmap') renderHeatmap(filtered);
+}
+
+// ═══ TAB SWITCHING ════════════════════════════════════════════════════
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('volcano-wrap').classList.toggle('active', tab==='volcano');
+  document.getElementById('heatmap-wrap').classList.toggle('active', tab==='heatmap');
+  document.getElementById('about-wrap').classList.toggle('active', tab==='about');
+  document.getElementById('heatmap-wrap').style.display = tab==='heatmap' ? 'block' : 'none';
+  if (tab==='volcano') { setTimeout(() => renderVolcano(getFiltered()), 50); }
+  if (tab==='heatmap') { setTimeout(() => renderHeatmap(getFiltered()), 50); }
+}
+
+// ═══ VOLCANO PLOT ════════════════════════════════════════════════════
+const COLORS = { sfa: '#e63946', mufa: '#f4a261', pufa: '#2a9d8f' };
+const COLORS_LIGHT = { sfa: '#ff6b75', mufa: '#ffbb80', pufa: '#3dcfbe' };
+
+function renderVolcano(filtered) {
+  const el = document.getElementById('volcano-chart');
+  if (!el) return;
+
+  const classes = ['sfa','mufa','pufa'];
+  const cNames  = {'sfa':'HIGH-SFA','mufa':'HIGH-MUFA','pufa':'HIGH-PUFA'};
+  const traces  = [];
+
+  classes.forEach(cls => {
+    const pts = filtered.filter(r => r.fameClass === cls && r.logRatio !== null && r.pm !== null);
+    if (!pts.length) return;
+    const x = pts.map(r => r.logRatio);
+    const y = pts.map(r => r.pm);
+    const sz = pts.map(r => Math.max(6, Math.min(22, 6 + (r.sm||0) * 0.16)));
+    const txt = pts.map(r => buildTooltip(r));
+    const sym = pts.map(r => r.n3 ? 'diamond' : 'circle');
+
+    traces.push({
+      type: 'scatter', mode: 'markers',
+      name: cNames[cls],
+      x, y,
+      marker: {
+        color: pts.map(r => r.n3 ? '#666' : COLORS[cls]),
+        size: sz,
+        symbol: sym,
+        opacity: 0.82,
+        line: { color: pts.map(r => r.n3 ? '#888' : COLORS_LIGHT[cls]), width: 1 }
+      },
+      text: txt,
+      hovertemplate: '%{text}<extra></extra>',
+      customdata: pts.map(r => DATA.indexOf(r)),
+    });
+  });
+
+  // Threshold lines
+  const shapes = [
+    { type:'line', x0:Math.log10(4), x1:Math.log10(4), y0:0, y1:100,
+      line:{ color:'#06d6a0', width:1.5, dash:'dot' } },
+    { type:'line', x0:Math.log10(10), x1:Math.log10(10), y0:0, y1:100,
+      line:{ color:'#ffd166', width:1.5, dash:'dot' } },
+    { type:'line', x0:Math.log10(50), x1:Math.log10(50), y0:0, y1:100,
+      line:{ color:'#ef476f', width:1, dash:'dot' } },
+  ];
+  const annotations = [
+    { x:Math.log10(4), y:98, text:'Optimal ≤4:1', showarrow:false,
+      font:{color:'#06d6a0', size:9, family:'IBM Plex Mono'}, xanchor:'left', xshift:4 },
+    { x:Math.log10(10), y:92, text:'Accept. ≤10:1', showarrow:false,
+      font:{color:'#ffd166', size:9, family:'IBM Plex Mono'}, xanchor:'left', xshift:4 },
+    { x:3.8, y:98, text:'No ω3', showarrow:false,
+      font:{color:'#888', size:9, family:'IBM Plex Mono'} },
+  ];
+
+  const layout = {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor:  'rgba(13,20,32,0.8)',
+    font: { family:'DM Sans, sans-serif', color:'#8fa3c0', size:12 },
+    xaxis: {
+      title: { text:'log₁₀(Ω6:Ω3 Ratio)  ←  more balanced  |  less balanced  →', font:{size:11} },
+      gridcolor:'#1a2540', gridwidth:1, zeroline:false,
+      tickfont:{family:'IBM Plex Mono', size:10},
+      range:[-1.5, 4.2],
+    },
+    yaxis: {
+      title: { text:'PUFA midpoint (%)', font:{size:11} },
+      gridcolor:'#1a2540', gridwidth:1, zeroline:false,
+      tickfont:{family:'IBM Plex Mono', size:10},
+      range:[-2, 105],
+    },
+    legend: {
+      bgcolor:'rgba(13,20,32,0.85)', bordercolor:'#1e2d45', borderwidth:1,
+      font:{size:11}, x:0.01, y:0.99, xanchor:'left', yanchor:'top',
+    },
+    shapes, annotations,
+    margin: { l:52, r:16, t:16, b:52 },
+    hovermode: 'closest',
+    hoverlabel: {
+      bgcolor:'#0d1420', bordercolor:'#253550',
+      font:{family:'IBM Plex Mono', size:11, color:'#e8edf5'},
+      align:'left',
+    },
+    uirevision: 'volcano',
+  };
+
+  Plotly.react('volcano-chart', traces, layout, {
+    responsive:true, displayModeBar:false,
+    scrollZoom:true,
+  });
+
+  el.on('plotly_click', d => {
+    if (d.points && d.points[0]) {
+      const idx = d.points[0].customdata;
+      state.selectedIdx = idx;
+      renderSidePanel(DATA[idx]);
+    }
+  });
+}
+
+function buildTooltip(r) {
+  const cls = r.fameClass.toUpperCase();
+  const ratio = r.n3 ? 'No ω3 detected' : (r.r ? r.r + ':1' : 'N/A');
+  const sfaR  = r.sl !== r.sh ? `${r.sl}–${r.sh}` : `${r.sl}`;
+  const mufaR = r.ml !== r.mh ? `${r.ml}–${r.mh}` : `${r.ml}`;
+  const pufaR = r.pl !== r.ph ? `${r.pl}–${r.ph}` : `${r.pl}`;
+  const o3R   = r.o3l !== r.o3h ? `${r.o3l}–${r.o3h}` : `${r.o3l||0}`;
+  const o6R   = r.o6l !== r.o6h ? `${r.o6l}–${r.o6h}` : `${r.o6l||0}`;
+  return [
+    `<b>${r.o}</b>`,
+    `<i>${r.s || '—'}</i>`,
+    `FAME class: <b>${cls}</b>`,
+    `─────────────────`,
+    `SFA  ${r.sm||0}% (range: ${sfaR}%)`,
+    `MUFA ${r.mm||0}% (range: ${mufaR}%)`,
+    `PUFA ${r.pm||0}% (range: ${pufaR}%)`,
+    `─────────────────`,
+    `ω3: ${r.o3m||0}% (${o3R}%)  ω6: ${r.o6m||0}% (${o6R}%)`,
+    `Ω6:Ω3 ratio: <b>${ratio}</b>`,
+    `<span style="color:#4d6480">Click to expand profile →</span>`,
+  ].join('<br>');
+}
+
+// ═══ SIDE PANEL ═══════════════════════════════════════════════════════
+function renderSidePanel(r) {
+  const cls = r.fameClass;
+  const clsLabel = { sfa:'HIGH-SFA', mufa:'HIGH-MUFA', pufa:'HIGH-PUFA' }[cls];
+  const tot = r.sm + r.mm + (r.pm||0);
+  const pSAFA = tot>0 ? +(r.sm/tot*100).toFixed(0) : 0;
+  const pMUFA = tot>0 ? +(r.mm/tot*100).toFixed(0) : 0;
+  const pPUFA = tot>0 ? +((r.pm||0)/tot*100).toFixed(0) : 0;
+  const industries = r.industries;
+  const ind = [
+    {icon:'🍽️', name:'Food (Ω6:Ω3)', score: industries.food},
+    {icon:'🏷️', name:'Nutrition Labels', score: industries.labels},
+    {icon:'💄', name:'Cosmetics', score: industries.cosm},
+    {icon:'🏠', name:'Homecare', score: industries.home},
+    {icon:'🧴', name:'Personal Care', score: industries.pcare},
+    {icon:'🐾', name:'Petfood', score: industries.petfood},
+    {icon:'✨', name:'Skincare', score: industries.skin},
+  ];
+  const colorMap = {g:'tl-green', y:'tl-yellow', r:'tl-red'};
+  const scoreMap = {g:'score-green', y:'score-yellow', r:'score-red'};
+  const labelMap = {g:'Suitable', y:'Marginal', r:'Limited'};
+  const ratio = r.n3 ? '∞ (No ω3)' : (r.r ? r.r + ':1' : 'N/A');
+  const ratioColor = r.n3 ? '#ef476f' : (r.r <= 4 ? '#06d6a0' : r.r <= 10 ? '#ffd166' : '#ef476f');
+  const sfaRange = r.sl !== r.sh ? `${r.sl}–${r.sh}%` : `${r.sl}%`;
+  const mufaRange = r.ml !== r.mh ? `${r.ml}–${r.mh}%` : `${r.ml}%`;
+  const pufaRange = r.pl !== r.ph ? `${r.pl}–${r.ph}%` : `${r.pl}%`;
+  const o3Range = (r.o3l !== r.o3h && r.o3l) ? `${r.o3l}–${r.o3h}%` : `${r.o3m||0}%`;
+  const o6Range = (r.o6l !== r.o6h && r.o6l) ? `${r.o6l}–${r.o6h}%` : `${r.o6m||0}%`;
+
+  document.getElementById('side-content').innerHTML = `
+    <div class="detail-oil-name">${r.o}</div>
+    <div class="detail-species">${r.s || '—'}</div>
+    <div style="padding:0 16px 8px"><span class="detail-fame-class fame-${cls}">${clsLabel}</span></div>
+
+    <div class="section-title">FAME Composition (midpoint)</div>
+    <div class="detail-bar">
+      <div class="detail-bar-label"><span>SFA</span><span>${r.sm||0}% · range ${sfaRange}</span></div>
+      <div class="bar-track"><div class="bar-fill bar-sfa" style="width:${Math.min(100,r.sm||0)}%"></div></div>
+    </div>
+    <div class="detail-bar">
+      <div class="detail-bar-label"><span>MUFA</span><span>${r.mm||0}% · range ${mufaRange}</span></div>
+      <div class="bar-track"><div class="bar-fill bar-mufa" style="width:${Math.min(100,r.mm||0)}%"></div></div>
+    </div>
+    <div class="detail-bar">
+      <div class="detail-bar-label"><span>PUFA</span><span>${r.pm||0}% · range ${pufaRange}</span></div>
+      <div class="bar-track"><div class="bar-fill bar-pufa" style="width:${Math.min(100,r.pm||0)}%"></div></div>
+    </div>
+    <div class="detail-bar">
+      <div class="detail-bar-label"><span>ω3</span><span>${r.o3m||0}% · ${o3Range}</span></div>
+      <div class="bar-track"><div class="bar-fill bar-o3" style="width:${Math.min(100,(r.o3m||0))}%"></div></div>
+    </div>
+    <div class="detail-bar">
+      <div class="detail-bar-label"><span>ω6</span><span>${r.o6m||0}% · ${o6Range}</span></div>
+      <div class="bar-track"><div class="bar-fill bar-o6" style="width:${Math.min(100,(r.o6m||0))}%"></div></div>
+    </div>
+
+    <div class="ratio-display">
+      <span class="ratio-label">Ω6:Ω3 Ratio</span>
+      <span class="ratio-value" style="color:${ratioColor}">${ratio}</span>
+    </div>
+
+    <div class="section-title">Normalized Composition</div>
+    <div style="padding:8px 16px">
+      <div style="height:12px;border-radius:4px;overflow:hidden;display:flex">
+        <div style="width:${pSAFA}%;background:var(--sfa);transition:width 0.4s"></div>
+        <div style="width:${pMUFA}%;background:var(--mufa);transition:width 0.4s"></div>
+        <div style="width:${pPUFA}%;background:var(--pufa);transition:width 0.4s"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;font-family:'IBM Plex Mono';color:var(--text3);margin-top:4px">
+        <span style="color:var(--sfa)">SFA ${pSAFA}%</span>
+        <span style="color:var(--mufa)">MUFA ${pMUFA}%</span>
+        <span style="color:var(--pufa)">PUFA ${pPUFA}%</span>
+      </div>
+    </div>
+
+    <div class="section-title">Industry Profile</div>
+    <div class="industry-grid">
+      ${ind.map(i => `
+        <div class="industry-row">
+          <span class="industry-icon">${i.icon}</span>
+          <span class="industry-name">${i.name}</span>
+          <div class="traffic-light ${colorMap[i.score]}"></div>
+          <span class="industry-score ${scoreMap[i.score]}">${labelMap[i.score]}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ═══ HEATMAP ══════════════════════════════════════════════════════════
+function renderHeatmap(filtered) {
+  const el = document.getElementById('heatmap-chart');
+  if (!el) return;
+
+  // Limit to 150 rows for performance, sorted by FAME class then SAFA
+  const sorted = [...filtered].sort((a,b) => {
+    const order = {sfa:0, mufa:1, pufa:2};
+    if (order[a.fameClass] !== order[b.fameClass]) return order[a.fameClass]-order[b.fameClass];
+    return (b.sm||0)-(a.sm||0);
+  }).slice(0, 150);
+
+  const cols = ['SAFA_mid','MUFA_mid','PUFA_mid','ω3_mid','ω6_mid','Ratio Score'];
+  const colKeys = ['sm','mm','pm','o3m','o6m','rs'];
+
+  // Ratio score: 100=ratio≤4, 0=no_o3 or >50
+  sorted.forEach(r => {
+    r.rs = r.n3 ? 0 : (r.r ? Math.max(0, Math.min(100, Math.round(100 - r.r*1.5))) : 50);
+  });
+
+  const z = sorted.map(r => [r.sm||0, r.mm||0, r.pm||0, r.o3m||0, r.o6m||0, r.rs||0]);
+  const yLabels = sorted.map(r => `${r.o.substring(0,28)}${r.o.length>28?'…':''}`);
+  const text = sorted.map(r => [
+    r.sm||0, r.mm||0, r.pm||0, r.o3m||0, r.o6m||0, r.rs||0
+  ].map(v => v.toFixed(1)));
+
+  const trace = {
+    type: 'heatmap',
+    z, x: cols, y: yLabels, text, texttemplate: '%{text}',
+    colorscale: [
+      [0,   '#1d3557'],
+      [0.2, '#1a4a7a'],
+      [0.4, '#2d6fa8'],
+      [0.5, '#f8f9fa'],
+      [0.6, '#f4a261'],
+      [0.8, '#e63946'],
+      [1,   '#9b1c28'],
+    ],
+    showscale: true,
+    colorbar: {
+      thickness: 10, len: 0.6,
+      title: { text:'%', side:'right' },
+      tickfont: { family:'IBM Plex Mono', size:9, color:'#8fa3c0' },
+      bgcolor: 'rgba(0,0,0,0)',
+    },
+    hovertemplate: '<b>%{y}</b><br>%{x}: <b>%{z:.1f}%</b><extra></extra>',
+    xgap: 1, ygap: 1,
+  };
+
+  const rowHeight = Math.max(14, Math.min(22, 1200/sorted.length));
+  const chartHeight = Math.max(500, sorted.length * rowHeight + 120);
+
+  const layout = {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(13,20,32,0.9)',
+    font: { family:'DM Sans', color:'#8fa3c0', size:11 },
+    xaxis: { tickfont:{family:'IBM Plex Mono', size:11, color:'#e8edf5'}, side:'top' },
+    yaxis: {
+      tickfont:{family:'IBM Plex Mono', size:10, color:'#c8d8e8'},
+      automargin:true, ticklen:0,
+    },
+    margin: { l:220, r:60, t:60, b:20 },
+    height: chartHeight,
+    annotations: buildHeatmapAnnotations(sorted),
+    uirevision:'heatmap',
+  };
+
+  Plotly.react('heatmap-chart', [trace], layout, { responsive:true, displayModeBar:false });
+
+  el.on('plotly_click', d => {
+    if (d.points && d.points[0]) {
+      const idx = d.points[0].pointIndex[0];
+      if (sorted[idx]) renderSidePanel(sorted[idx]);
+    }
+  });
+}
+
+function buildHeatmapAnnotations(sorted) {
+  const anns = [];
+  let lastClass = null, classStart = 0;
+  sorted.forEach((r, i) => {
+    if (r.fameClass !== lastClass) {
+      if (lastClass !== null) {
+        anns.push({
+          xref:'paper', yref:'y', x:-0.01, y:i-0.5,
+          text:'', showarrow:false,
+          bordercolor:'#1a2540', borderwidth:2,
+          xanchor:'right',
+        });
+      }
+      lastClass = r.fameClass;
+      classStart = i;
+    }
+  });
+  return anns;
+}
+
+// ═══ INIT ═════════════════════════════════════════════════════════════
+function init() {
+  // Responsive chart height
+  function setChartHeight() {
+    const main = document.querySelector('.panel-main');
+    const h = main ? main.clientHeight : window.innerHeight - 200;
+    document.getElementById('volcano-wrap').style.height = h + 'px';
+  }
+  setChartHeight();
+  window.addEventListener('resize', () => { setChartHeight(); Plotly.Plots.resize('volcano-chart'); });
+
+  const filtered = getFiltered();
+  document.getElementById('filter-counter').textContent = `N = ${filtered.length}`;
+  renderVolcano(filtered);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
